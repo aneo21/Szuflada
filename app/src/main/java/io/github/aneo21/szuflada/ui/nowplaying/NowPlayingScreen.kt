@@ -187,14 +187,14 @@ private fun TransportControls(isPlaying: Boolean, viewModel: NowPlayingViewModel
 /** Small shuffle and repeat toggles with a subtle outline, shown under the transport controls. */
 @Composable
 private fun ModeButtons(queue: QueueState, viewModel: NowPlayingViewModel) {
-    val outline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val outline = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     val colors = IconButtonDefaults.outlinedIconToggleButtonColors(
         checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
         checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     )
     val repeatOn = queue.repeatMode != Player.REPEAT_MODE_OFF
     Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(48.dp, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
         OutlinedIconToggleButton(

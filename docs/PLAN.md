@@ -1,6 +1,6 @@
 # Szuflada: plan projektu
 
-Status: planowanie (kod to na razie szablon Compose z trzema pustymi zakładkami).
+Status: etapy 1–3 zrobione (razem z kolejką odtwarzania). Następny jest etap 4: OneDrive.
 
 ## Cel
 
@@ -22,64 +22,101 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | Dodatki | Playlisty i inne funkcje poza podstawowymi: tak (etap 6). |
 | minSdk | 34 na pierwszą wersję, do zmiany później. |
 | Repozytorium | https://github.com/aneo21/Szuflada |
-| applicationId i namespace | `io.github.aneo21.szuflada` (już zmienione w kodzie). |
+| applicationId i namespace | `io.github.aneo21.szuflada`. |
 | DI | Hilt. |
 | Licencja kodu | GPLv3 (plik `LICENSE` w repozytorium). |
+| Tożsamość w gicie | Autor `aneo21` z adresem noreply GitHuba. |
 | Buy Me a Coffee | Link tylko na stronie projektu. Nic w aplikacji, nic nie jest odblokowywane. |
-| Dostęp do OneDrive | Microsoft Graph + MSAL (decyzja). Własny offline. SAF jako opcjonalne źródło ogólne, dodane później. |
+| Dostęp do OneDrive | Microsoft Graph + MSAL. Własny offline. SAF jako opcjonalne źródło ogólne, dodane później. |
+| Zmiana kolejności w kolejce | Biblioteka Reorderable (Apache 2.0). |
+
+## Stan etapów
+
+| Etap | Zakres | Stan |
+|---|---|---|
+| 1 | Szkielet: nawigacja, motyw, Hilt, Room | Zrobiony |
+| 2 | Odtwarzacz i usługa w tle, powiadomienie, zapis kolejki i pozycji | Zrobiony |
+| 3 | Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie | Zrobiony |
+| – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
+| 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Do zrobienia |
+| 5 | Offline z OneDrive i własny tryb samochodowy | Do zrobienia |
+| 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Do zrobienia |
+| 7 | Android Auto | Do zrobienia |
+| 8 | Publikacja w Google Play | Do zrobienia |
+
+## Co jest zrobione
+
+- Biblioteka z `MediaStore` (uprawnienie `READ_MEDIA_AUDIO`), zakładki Utwory / Albumy / Wykonawcy, wyszukiwanie po tytule, wykonawcy i albumie, albumy według numeru ścieżki.
+- `PlaybackService` (Media3, `MediaLibraryService`) z powiadomieniem, ekranem blokady i przyciskami Bluetooth.
+- Ekran Odtwarzanie, miniodtwarzacz, kolejka (zwinięta domyślnie), losowo i powtarzanie.
+- Zapis i przywracanie kolejki, pozycji, trybu losowego i powtarzania (DataStore), także po restarcie usługi.
+- Baza Room w wersji 2 z migracją z wersji 1. Schematy w `app/schemas`.
+- Interfejs po polsku i angielsku. Testy jednostkowe dla funkcji pomocniczych.
+
+## Pomysły i drobne zadania
+
+- **Okładki jako płyta winylowa.** Pomysł: okładka albumu w okrągłym kadrze w stylu płyty adapterowej jako tło ekranu Odtwarzanie. Do ustalenia przed realizacją:
+  - źródło okładek: tag w pliku (`MediaMetadataRetriever`), miniatury z `MediaStore`, dla OneDrive miniatury z Graph; zastępnik, gdy okładki nie ma,
+  - czy płyta obraca się podczas odtwarzania (koszt baterii, opcja "ogranicz animacje" w ustawieniach systemu),
+  - grafika rowków i etykiety musi być własna lub na otwartej licencji, zgodnej z GPLv3,
+  - wygląd na małym ekranie i przy rozwiniętej kolejce.
+  Okładki dotyczą też miniodtwarzacza i powiadomienia.
+- Ikona aplikacji (obecnie z szablonu).
+- Ekran Ustawienia (obecnie pusty).
+- Albumy są grupowane tylko po nazwie, więc dwa albumy o tej samej nazwie łączą się w jeden.
+- Z włączonym losowym odtwarzaniem kolejka pokazuje kolejność z listy, nie wylosowaną.
+- Testy interfejsu (obecnie sprawdzanie ręczne na telefonie).
 
 ## Sposób dostępu do OneDrive (decyzja: A)
 
 Aplikacja OneDrive zainstalowana w telefonie nie udostępnia swojego logowania innym aplikacjom. Są dwie drogi:
 
-**A. Microsoft Graph + MSAL (zalecana)**
+**A. Microsoft Graph + MSAL (wybrana)**
 - Własna rejestracja aplikacji w Azure (darmowa), zakres `Files.Read`, konta osobiste.
 - Pełna kontrola: przeglądanie folderów, metadane (pole `audio` w `driveItem`), strumieniowanie, pobieranie offline.
 - Logowanie jest jednorazowe. Jeśli na telefonie jest Microsoft Authenticator, może pomóc w SSO.
 
-**B. Storage Access Framework (prostsza, na start)**
+**B. Storage Access Framework (prostsza, odłożona)**
 - Aplikacja OneDrive jest na telefonie dostawcą dokumentów, więc plik można wybrać systemowym pickerem.
 - Nie wymaga rejestracji w Azure.
 - Wady: słabsze indeksowanie całych folderów, zależność od zachowania cudzej aplikacji, utrudnione offline i odświeżanie.
 
-Plan: interfejs `MusicSource` pozwala zacząć od B albo od razu zrobić A. Rekomendacja: A, bo B nie da dobrej biblioteki ani kontroli nad offline.
+Interfejs `MusicSource` pozwala dodać oba źródła. Rekomendacja: A, bo B nie da dobrej biblioteki ani kontroli nad offline.
 
-Pliki offline z aplikacji OneDrive: leżą w jej prywatnym katalogu, więc nie można ich czytać bezpośrednio. Przez SAF aplikacja może dostać kopię lokalną (do sprawdzenia na telefonie), ale nie da się niezawodnie rozpoznać, które pliki są offline. Dlatego offline realizujemy własnym pobieraniem (Graph), a SAF dodajemy później jako źródło "Pliki z innych aplikacji".
+Pliki offline z aplikacji OneDrive leżą w jej prywatnym katalogu, więc nie można ich czytać bezpośrednio. Przez SAF aplikacja może dostać kopię lokalną (do sprawdzenia na telefonie), ale nie da się niezawodnie rozpoznać, które pliki są offline. Dlatego offline realizujemy własnym pobieraniem (Graph), a SAF dodajemy później jako źródło "Pliki z innych aplikacji".
+
+### Kroki rejestracji w Azure (do zrobienia przez właściciela konta)
+
+1. Portal Azure → Microsoft Entra ID → Rejestracje aplikacji → Nowa rejestracja.
+2. Typ kont: tylko osobiste konta Microsoft.
+3. Platforma: Android, pakiet `io.github.aneo21.szuflada` i skrót podpisu (osobny dla debug i release).
+4. Uprawnienie delegowane Microsoft Graph: `Files.Read` (oraz `User.Read` domyślnie).
+5. Zapisać identyfikator aplikacji (client ID) w konfiguracji kodu. Nie jest sekretem, a aplikacja publiczna nie ma sekretu klienta.
 
 ## Architektura
 
 - Odtwarzanie: Media3 ExoPlayer w `MediaLibraryService` (tło, powiadomienie, ekran blokady, Bluetooth, później Android Auto).
-- Źródła: interfejs `MusicSource` z `LocalSource` (MediaStore, `READ_MEDIA_AUDIO`) i `OneDriveSource` (Graph).
+- Źródła: interfejs `MusicSource` z `LocalSource` (MediaStore) i później `OneDriveSource` (Graph).
 - OneDrive: tymczasowy link `@microsoft.graph.downloadUrl` wygasa, więc trzeba go odświeżać. Własny `DataSource` do ExoPlayera.
 - Offline: pobrane pliki w pamięci aplikacji, stan w Room.
-- Dane: Room (biblioteka, kolejka, playlisty), DataStore (ustawienia).
-- UI: Compose, MVVM, nawigacja Biblioteka / Odtwarzanie / Ustawienia.
+- Dane: Room (biblioteka, później playlisty), DataStore (stan odtwarzania, później ustawienia).
+- UI: Compose, MVVM, nawigacja Biblioteka / Odtwarzanie / Ustawienia, miniodtwarzacz.
 - DI: Hilt.
+- Kolejka: identyfikator multimedialny elementu to identyfikator utworu w bazie. Każdy element ma też unikalny identyfikator w kolejce (ten sam utwór może być w niej wielokrotnie).
 
 ## Tryb samochodowy
 
 1. Własny ekran: duże przyciski, wysoki kontrast, minimum interakcji, brak pisania. Możliwe automatyczne uruchomienie po połączeniu z Bluetooth auta (ustawienie).
 2. Android Auto: drzewo przeglądania w `MediaLibraryService`, zgodność z wytycznymi aplikacji Android for Cars. Etap późniejszy, bo wymaga osobnych testów i przeglądu w Play.
 
-## Etapy
-
-1. Szkielet: nawigacja, motyw, Hilt, Room.
-2. Odtwarzacz i serwis w tle dla plików lokalnych, kolejka, powiadomienie.
-3. Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie.
-4. OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków.
-5. Offline z OneDrive i własny tryb samochodowy.
-6. Playlisty, timer uśpienia, equalizer, zapamiętywanie pozycji (audiobooki).
-7. Android Auto.
-8. Publikacja w Google Play.
-
 ## Prawo i zgodność
 
 Licencje zależności (wszystkie otwarte, zgodne z dystrybucją w Play):
-- Media3, Compose, Room, Jetpack: Apache 2.0.
+- Media3, Compose, Room, DataStore, Hilt, Jetpack, Reorderable: Apache 2.0.
 - MSAL dla Androida: MIT.
 - Każdą nową bibliotekę sprawdzać przed dodaniem. Zależności muszą być zgodne z GPLv3 (Apache 2.0, MIT, BSD są w porządku). Unikać GPLv2-only i bibliotek zamkniętych.
-- Licencja aplikacji: GPLv3. Zależności na Apache 2.0 i MIT są z nią zgodne. Nazwa "Szuflada" i grafika nie są objęte licencją (zanotować w README).
-- Pliki local.properties, keystore i klucze podpisywania nie trafiają do repozytorium (sprawdzić .gitignore przed pierwszym commitem).
+- Licencja aplikacji: GPLv3. Nazwa "Szuflada" i grafika nie są objęte licencją (zanotowane w README).
+- Pliki `local.properties`, keystore i klucze podpisywania nie trafiają do repozytorium (wpisane w `.gitignore`).
 - Dodać ekran "Licencje open source" (np. plugin oss-licenses Google).
 
 OneDrive:
@@ -103,8 +140,6 @@ Buy Me a Coffee:
 
 ## Otwarte pytania
 
-- Nazwa: Szuflada (zmieniona z Szuflada po sprawdzeniu UPRP: brak znaku w klasie 9, w klasie 41 jest `Szuflada Wspomnień` Z.540568). Do sprawdzenia: EUIPO, Google Play, GitHub, domena.
-
-
-
-
+- Nazwa: Szuflada (zmieniona z Parro Player po sprawdzeniu UPRP: brak znaku w klasie 9, w klasie 41 jest `Szuflada Wspomnień` Z.540568). Do sprawdzenia: EUIPO, Google Play, GitHub, domena.
+- Adres strony projektu, na której będzie link do Buy Me a Coffee.
+- Czy zostawić `minSdk 34`.

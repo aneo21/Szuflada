@@ -77,4 +77,16 @@
     <string name="settings_longform_off">Off</string>
     <string name="car_mode_enter">Car mode</string>
     <string name="car_mode_exit">Close car mode</string>
+    <string name="settings_index_title">OneDrive library</string>
+    <string name="settings_index_running">Reading OneDrive… %1$d audio files so far</string>
+    <string name="settings_index_done">%1$s · updated %2$s</string>
+    <string name="settings_index_error">Could not update: %1$s</string>
+    <string name="settings_index_refresh">Refresh</string>
+    <string name="settings_car_title">Car mode when the car connects</string>
+    <string name="settings_car_off">Off</string>
+    <string name="settings_car_selected">Turns on with %1$s</string>
+    <string name="settings_car_choose">Choose</string>
+    <string name="settings_car_dialog_title">Choose your car</string>
+    <string name="settings_car_none_paired">No paired Bluetooth devices. Pair the car in the system settings first.</string>
+    <string name="settings_car_turn_off">Turn off</string>
 </resources>

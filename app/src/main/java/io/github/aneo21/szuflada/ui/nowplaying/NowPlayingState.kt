@@ -32,6 +32,10 @@ data class NowPlayingState(
     val artist: String? = null,
     val album: String? = null,
     val artworkUri: String? = null,
+    /** Cover read from the file itself by the player, when there is no [artworkUri]. */
+    val artworkData: ByteArray? = null,
+    /** Changes only when the cover changes, so it can be compared cheaply. */
+    val artworkKey: String? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
@@ -53,6 +57,9 @@ fun Player.nowPlayingFlow(): Flow<NowPlayingState> = callbackFlow {
             artist = metadata.artist?.toString(),
             album = metadata.albumTitle?.toString(),
             artworkUri = metadata.artworkUri?.toString(),
+            artworkData = metadata.artworkData,
+            artworkKey = metadata.artworkUri?.toString()
+                ?: metadata.artworkData?.let { "data:${player.currentMediaItem?.mediaId}:${it.size}:${it.contentHashCode()}" },
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = if (duration == C.TIME_UNSET) 0 else duration,

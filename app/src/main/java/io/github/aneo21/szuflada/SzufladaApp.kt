@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import io.github.aneo21.szuflada.car.CarModeViewModel
 import io.github.aneo21.szuflada.ui.car.CarModeScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -66,12 +68,34 @@ private const val TINT_STRENGTH = 0.4f
 fun SzufladaApp() {
     var current by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
     var carMode by rememberSaveable { mutableStateOf(false) }
+    // Car mode opened by the car connection closes again when the car disconnects.
+    var carModeByConnection by rememberSaveable { mutableStateOf(false) }
+    var lastCarConnected by rememberSaveable { mutableStateOf(false) }
+    val carModeViewModel: CarModeViewModel = hiltViewModel()
+    val carConnected by carModeViewModel.carConnected.collectAsStateWithLifecycle()
+    LaunchedEffect(carConnected) {
+        if (carConnected == lastCarConnected) return@LaunchedEffect
+        lastCarConnected = carConnected
+        if (carConnected && !carMode) {
+            carMode = true
+            carModeByConnection = true
+        } else if (!carConnected && carModeByConnection) {
+            carMode = false
+            carModeByConnection = false
+        }
+    }
     val nowPlayingViewModel: NowPlayingViewModel = hiltViewModel()
     val playing by nowPlayingViewModel.state.collectAsStateWithLifecycle()
     val artwork by nowPlayingViewModel.artwork.collectAsStateWithLifecycle()
 
     if (carMode) {
-        CarModeScreen(viewModel = nowPlayingViewModel, onExit = { carMode = false })
+        CarModeScreen(
+            viewModel = nowPlayingViewModel,
+            onExit = {
+                carMode = false
+                carModeByConnection = false
+            },
+        )
         return
     }
 

@@ -37,6 +37,9 @@ abstract class FolderMemberDao {
     @Query("SELECT * FROM folder_members WHERE folderId IN (:folderIds)")
     abstract fun observe(folderIds: List<String>): Flow<List<FolderMemberEntity>>
 
+    @Query("DELETE FROM folder_members")
+    abstract suspend fun deleteAll()
+
     @Query("DELETE FROM folder_members WHERE folderId = :folderId")
     protected abstract suspend fun deleteFolder(folderId: String)
 

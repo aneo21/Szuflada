@@ -79,6 +79,15 @@ interface TrackDao {
     @Upsert
     suspend fun upsert(tracks: List<TrackEntity>)
 
+    @Query("SELECT COUNT(*) FROM tracks WHERE sourceType = :type")
+    fun observeCount(type: SourceType): Flow<Int>
+
+    @Query("DELETE FROM tracks WHERE sourceType = :type AND sourceId IN (:sourceIds)")
+    suspend fun deleteBySourceIds(type: SourceType, sourceIds: List<String>)
+
+    @Query("DELETE FROM tracks WHERE sourceType = :type")
+    suspend fun deleteBySource(type: SourceType)
+
     @Query("DELETE FROM tracks WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 }

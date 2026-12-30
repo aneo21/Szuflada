@@ -24,6 +24,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.aneo21.szuflada.car.CarBluetoothMonitor
+import io.github.aneo21.szuflada.onedrive.OneDriveIndexer
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.ui.theme.SzufladaTheme
 import javax.inject.Inject
@@ -32,6 +34,8 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var playbackConnection: PlaybackConnection
+    @Inject lateinit var oneDriveIndexer: OneDriveIndexer
+    @Inject lateinit var carBluetoothMonitor: CarBluetoothMonitor
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -50,6 +54,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playbackConnection.connect()
+        oneDriveIndexer.syncIfDue()
+        carBluetoothMonitor.start()
+    }
+
+    override fun onStop() {
+        carBluetoothMonitor.stop()
+        super.onStop()
     }
 
     override fun onDestroy() {

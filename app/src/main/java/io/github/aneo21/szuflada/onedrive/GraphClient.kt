@@ -56,6 +56,22 @@ class GraphClient @Inject constructor(
     }
 
     /**
+     * Walks the whole drive (or the changes since [deltaLink]) page by page and returns the link for
+     * the next incremental run. Throws [GraphException] with status 410 when a full resync is needed.
+     */
+    suspend fun delta(deltaLink: String?, onPage: suspend (List<DriveItem>) -> Unit): String {
+        var url: String? = deltaLink ?: "$GRAPH/me/drive/root/delta"
+        var next: String? = null
+        while (url != null) {
+            val page = parseChildren(get(url))
+            onPage(page.items)
+            next = page.deltaLink ?: next
+            url = page.nextLink
+        }
+        return next ?: throw GraphException(500, "Graph did not return a delta link")
+    }
+
+    /**
      * A short-lived pre-authenticated link to the file content. Links expire, so they are
      * fetched when playback opens the file and kept only for a few minutes.
      */

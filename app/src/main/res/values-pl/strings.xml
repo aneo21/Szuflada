@@ -79,4 +79,16 @@
     <string name="settings_longform_off">Wyłączone</string>
     <string name="car_mode_enter">Tryb samochodowy</string>
     <string name="car_mode_exit">Zamknij tryb samochodowy</string>
+    <string name="settings_index_title">Biblioteka OneDrive</string>
+    <string name="settings_index_running">Czytanie OneDrive… znaleziono %1$d plików audio</string>
+    <string name="settings_index_done">%1$s · zaktualizowano %2$s</string>
+    <string name="settings_index_error">Nie udało się zaktualizować: %1$s</string>
+    <string name="settings_index_refresh">Odśwież</string>
+    <string name="settings_car_title">Tryb samochodowy po połączeniu z autem</string>
+    <string name="settings_car_off">Wyłączone</string>
+    <string name="settings_car_selected">Włącza się z %1$s</string>
+    <string name="settings_car_choose">Wybierz</string>
+    <string name="settings_car_dialog_title">Wybierz swoje auto</string>
+    <string name="settings_car_none_paired">Brak sparowanych urządzeń Bluetooth. Najpierw sparuj auto w ustawieniach systemu.</string>
+    <string name="settings_car_turn_off">Wyłącz</string>
 </resources>

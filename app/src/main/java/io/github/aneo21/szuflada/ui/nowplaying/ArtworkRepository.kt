@@ -19,6 +19,7 @@ package io.github.aneo21.szuflada.ui.nowplaying
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.LruCache
 import android.util.Size
 import androidx.core.net.toUri
@@ -42,6 +43,27 @@ class ArtworkRepository @Inject constructor(
 ) {
     private val cache = LruCache<String, Artwork>(CACHE_SIZE)
 
+    /** Decodes a cover the player read from the file. [key] identifies it in the cache. */
+    suspend fun decode(key: String, data: ByteArray): Artwork? = withContext(Dispatchers.Default) {
+        cache.get(key)?.let { return@withContext it }
+        runCatching {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, options)
+            var sample = 1
+            while (options.outWidth / (sample * 2) >= COVER_SIZE_PX && options.outHeight / (sample * 2) >= COVER_SIZE_PX) {
+                sample *= 2
+            }
+            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return@runCatching null
+            toArtwork(bitmap)
+        }.getOrNull()?.also { cache.put(key, it) }
+    }
+
+    private fun toArtwork(bitmap: Bitmap): Artwork {
+        val palette = Palette.from(bitmap).generate()
+        return Artwork(bitmap, palette.dominantSwatch?.rgb ?: palette.getMutedColor(0).takeIf { it != 0 })
+    }
+
     /** Returns null when the file has no cover or it cannot be read. */
     suspend fun load(uri: String): Artwork? = withContext(Dispatchers.IO) {
         cache.get(uri)?.let { return@withContext it }
@@ -51,8 +73,7 @@ class ArtworkRepository @Inject constructor(
                 Size(COVER_SIZE_PX, COVER_SIZE_PX),
                 null,
             )
-            val palette = Palette.from(bitmap).generate()
-            Artwork(bitmap, palette.dominantSwatch?.rgb ?: palette.getMutedColor(0).takeIf { it != 0 })
+            toArtwork(bitmap)
         }.getOrNull()?.also { cache.put(uri, it) }
     }
 }

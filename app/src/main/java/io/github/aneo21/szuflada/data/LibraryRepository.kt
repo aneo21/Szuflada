@@ -51,6 +51,20 @@ class LibraryRepository @Inject constructor(
 
     suspend fun refreshLocal() = refresh(localSource)
 
+    fun countOf(type: SourceType): Flow<Int> = trackDao.observeCount(type)
+
+    suspend fun deleteTracks(type: SourceType, sourceIds: Collection<String>) {
+        sourceIds.toList().chunked(500).forEach { trackDao.deleteBySourceIds(type, it) }
+    }
+
+    /** Forgets every track of [type], for example after signing out of OneDrive. */
+    suspend fun clearSource(type: SourceType) {
+        database.withTransaction {
+            trackDao.deleteBySource(type)
+            if (type == SourceType.ONEDRIVE) folderMemberDao.deleteAll()
+        }
+    }
+
     /** Remembers the audio files of a OneDrive folder after a complete listing of it. */
     suspend fun saveFolderMembers(folderId: String, itemIds: Collection<String>) =
         folderMemberDao.replace(folderId, itemIds)
@@ -79,10 +93,12 @@ class LibraryRepository @Inject constructor(
     }
 
     /** Replaces the stored tracks of [source] with a fresh scan, keeping ids of unchanged tracks. */
-    private suspend fun refresh(source: MusicSource) {
-        val scanned = source.loadTracks()
+    private suspend fun refresh(source: MusicSource) = replaceSource(source.type, source.loadTracks())
+
+    /** Makes [scanned] the complete set of tracks of [type]. Ids of tracks that stay are kept. */
+    suspend fun replaceSource(type: SourceType, scanned: List<TrackEntity>) {
         database.withTransaction {
-            val existing = trackDao.keysFor(source.type).associate { it.sourceId to it.id }
+            val existing = trackDao.keysFor(type).associate { it.sourceId to it.id }
             trackDao.upsert(scanned.map { it.copy(id = existing[it.sourceId] ?: 0) })
             val current = scanned.mapTo(HashSet()) { it.sourceId }
             existing.filterKeys { it !in current }.values

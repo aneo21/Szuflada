@@ -37,9 +37,11 @@ data class DriveItem(
     val durationMs: Long,
     /** Disc * 1000 + track, as in the local library. */
     val trackNumber: Int,
+    /** Set for items that a delta query reports as removed. */
+    val deleted: Boolean = false,
 )
 
-data class ChildrenPage(val items: List<DriveItem>, val nextLink: String?)
+data class ChildrenPage(val items: List<DriveItem>, val nextLink: String?, val deltaLink: String? = null)
 
 private fun JsonObject.string(name: String): String? =
     get(name)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
@@ -55,7 +57,8 @@ fun parseChildren(json: String): ChildrenPage {
     val items = root.getAsJsonArray("value").orEmpty().mapNotNull { element ->
         val item = element.objectOrNull() ?: return@mapNotNull null
         val id = item.string("id") ?: return@mapNotNull null
-        val name = item.string("name") ?: return@mapNotNull null
+        val deleted = item.has("deleted")
+        val name = item.string("name") ?: if (deleted) "" else return@mapNotNull null
         val file = item.get("file")?.objectOrNull()
         val audio = item.get("audio")?.objectOrNull()
         val extension = name.substringAfterLast('.', "").lowercase()
@@ -64,15 +67,16 @@ fun parseChildren(json: String): ChildrenPage {
             id = id,
             name = name,
             isFolder = item.has("folder"),
-            isAudio = file != null && (mime.startsWith("audio/") || extension in AUDIO_EXTENSIONS),
+            isAudio = !deleted && file != null && (mime.startsWith("audio/") || extension in AUDIO_EXTENSIONS),
             title = audio?.string("title"),
             artist = audio?.string("artist") ?: audio?.string("albumArtist"),
             album = audio?.string("album"),
             durationMs = audio?.number("duration") ?: 0L,
             trackNumber = ((audio?.number("disc") ?: 0L) * 1000 + (audio?.number("track") ?: 0L)).toInt(),
+            deleted = deleted,
         )
     }
-    return ChildrenPage(items, root.string("@odata.nextLink"))
+    return ChildrenPage(items, root.string("@odata.nextLink"), root.string("@odata.deltaLink"))
 }
 
 private fun com.google.gson.JsonArray?.orEmpty(): List<JsonElement> = this?.toList() ?: emptyList()

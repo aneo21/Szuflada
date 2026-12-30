@@ -22,6 +22,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -31,6 +32,8 @@ import kotlinx.coroutines.flow.map
 
 /** Tracks of at least this many minutes count as long-form unless the setting says otherwise. */
 const val DEFAULT_LONG_FORM_MINUTES = 10
+
+data class CarDevice(val address: String, val name: String)
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -61,10 +64,29 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { it[if (longForm) SPEED_LONG else SPEED_SHORT] = speed }
     }
 
+    /** Bluetooth device of the car that turns car mode on, or null when the feature is off. */
+    val carDevice: Flow<CarDevice?> = context.settingsDataStore.data.map { prefs ->
+        prefs[CAR_ADDRESS]?.let { CarDevice(it, prefs[CAR_NAME].orEmpty()) }
+    }
+
+    suspend fun setCarDevice(device: CarDevice?) {
+        context.settingsDataStore.edit {
+            if (device == null) {
+                it.remove(CAR_ADDRESS)
+                it.remove(CAR_NAME)
+            } else {
+                it[CAR_ADDRESS] = device.address
+                it[CAR_NAME] = device.name
+            }
+        }
+    }
+
     private companion object {
         val SHOW_COVERS = booleanPreferencesKey("show_covers")
         val LONG_FORM_MINUTES = intPreferencesKey("long_form_minutes")
         val SPEED_LONG = floatPreferencesKey("speed_long_form")
         val SPEED_SHORT = floatPreferencesKey("speed_short")
+        val CAR_ADDRESS = stringPreferencesKey("car_bt_address")
+        val CAR_NAME = stringPreferencesKey("car_bt_name")
     }
 }

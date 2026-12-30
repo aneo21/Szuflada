@@ -23,7 +23,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.DEFAULT_LONG_FORM_MINUTES
 import io.github.aneo21.szuflada.data.SettingsRepository
+import io.github.aneo21.szuflada.car.CarBluetoothMonitor
+import io.github.aneo21.szuflada.data.CarDevice
+import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.offline.OfflineRepository
+import io.github.aneo21.szuflada.onedrive.IndexState
+import io.github.aneo21.szuflada.onedrive.OneDriveIndexer
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 import io.github.aneo21.szuflada.onedrive.OneDriveAuth
 import javax.inject.Inject
@@ -39,7 +45,26 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val oneDriveAuth: OneDriveAuth,
     private val offlineRepository: OfflineRepository,
+    private val indexer: OneDriveIndexer,
+    private val carMonitor: CarBluetoothMonitor,
+    repository: LibraryRepository,
 ) : ViewModel() {
+
+    val indexState: StateFlow<IndexState> = indexer.state
+
+    val oneDriveTrackCount: StateFlow<Int> = repository.countOf(SourceType.ONEDRIVE)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun syncOneDrive() = indexer.sync()
+
+    val carDevice: StateFlow<CarDevice?> = settings.carDevice
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun pairedDevices(): List<CarDevice> = carMonitor.pairedDevices()
+
+    fun setCarDevice(device: CarDevice?) {
+        viewModelScope.launch { settings.setCarDevice(device) }
+    }
 
     val longFormMinutes: StateFlow<Int> = settings.longFormMinutes
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_LONG_FORM_MINUTES)
@@ -87,6 +112,7 @@ class SettingsViewModel @Inject constructor(
         oneDriveError.value = null
         viewModelScope.launch {
             runCatching { oneDriveAuth.signIn(activity) }
+                .onSuccess { indexer.sync() }
                 .onFailure {
                     if (it !is OneDriveAuth.SignInCancelled) oneDriveError.value = it.message ?: it.toString()
                 }
@@ -97,6 +123,12 @@ class SettingsViewModel @Inject constructor(
         oneDriveError.value = null
         viewModelScope.launch {
             runCatching { oneDriveAuth.signOut() }
+                .onSuccess {
+                    // Nothing of the signed-out account stays on the phone.
+                    indexer.clear()
+                    offlineRepository.removeAll()
+                    refreshOfflineBytes()
+                }
                 .onFailure { oneDriveError.value = it.message ?: it.toString() }
         }
     }

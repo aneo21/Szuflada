@@ -31,6 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.StateFlow
@@ -62,11 +63,20 @@ class NowPlayingViewModel @Inject constructor(
 
     /** Cover of the current track, null when covers are turned off or the track has none. */
     val artwork: StateFlow<Artwork?> = combine(
-        state.map { it.artworkUri }.distinctUntilChanged(),
+        state.distinctUntilChangedBy { it.artworkKey },
         settings.showCovers,
-    ) { uri, enabled -> uri.takeIf { enabled } }
-        .distinctUntilChanged()
-        .mapLatest { uri -> uri?.let { artworkRepository.load(it) } }
+    ) { current, enabled -> current.takeIf { enabled && it.artworkKey != null } }
+        .distinctUntilChangedBy { it?.artworkKey }
+        .mapLatest { current ->
+            val uri = current?.artworkUri
+            val data = current?.artworkData
+            when {
+                current == null -> null
+                uri != null -> artworkRepository.load(uri)
+                data != null -> artworkRepository.decode(checkNotNull(current.artworkKey), data)
+                else -> null
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** True for long recordings such as audiobook chapters, which get the extra controls. */

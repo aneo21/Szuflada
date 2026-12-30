@@ -77,4 +77,25 @@ class GraphModelsTest {
     fun lastPageHasNoNextLink() {
         assertNull(parseChildren("""{"value": []}""").nextLink)
     }
+
+    @Test
+    fun deltaPageHasDeltaLinkAndDeletedItems() {
+        val page = parseChildren(
+            """
+            {
+              "@odata.deltaLink": "https://graph.microsoft.com/v1.0/delta?token=abc",
+              "value": [
+                {"id": "X1", "deleted": {"state": "deleted"}},
+                {"id": "A1", "name": "song.mp3", "file": {"mimeType": "audio/mpeg"}}
+              ]
+            }
+            """.trimIndent(),
+        )
+        assertEquals("https://graph.microsoft.com/v1.0/delta?token=abc", page.deltaLink)
+        assertNull(page.nextLink)
+        assertTrue(page.items[0].deleted)
+        assertFalse(page.items[0].isAudio)
+        assertFalse(page.items[1].deleted)
+        assertTrue(page.items[1].isAudio)
+    }
 }

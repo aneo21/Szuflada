@@ -17,6 +17,15 @@
  */
 package io.github.aneo21.szuflada.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.core.content.ContextCompat
 import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
@@ -38,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +66,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val offlineBytes by viewModel.offlineBytes.collectAsStateWithLifecycle()
     val longFormMinutes by viewModel.longFormMinutes.collectAsStateWithLifecycle()
+    val indexState by viewModel.indexState.collectAsStateWithLifecycle()
+    val oneDriveTracks by viewModel.oneDriveTrackCount.collectAsStateWithLifecycle()
     var confirmRemoval by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.refreshOfflineBytes() }
 
@@ -108,6 +120,36 @@ fun SettingsScreen(
                 }
             },
         )
+        if (oneDrive is OneDriveAccount.SignedIn) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_index_title)) },
+                supportingContent = {
+                    Text(
+                        when {
+                            indexState.running ->
+                                stringResource(R.string.settings_index_running, indexState.found)
+                            indexState.error != null ->
+                                stringResource(R.string.settings_index_error, indexState.error.orEmpty())
+                            else -> {
+                                val count = pluralStringResource(R.plurals.track_count, oneDriveTracks, oneDriveTracks)
+                                val last = indexState.lastSyncAt
+                                if (last == null) count
+                                else stringResource(
+                                    R.string.settings_index_done,
+                                    count,
+                                    DateUtils.getRelativeTimeSpanString(last).toString(),
+                                )
+                            }
+                        },
+                    )
+                },
+                trailingContent = {
+                    OutlinedButton(onClick = viewModel::syncOneDrive, enabled = !indexState.running) {
+                        Text(stringResource(R.string.settings_index_refresh))
+                    }
+                },
+            )
+        }
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_offline_title)) },
             supportingContent = {
@@ -119,6 +161,7 @@ fun SettingsScreen(
                 }
             },
         )
+        CarSetting(viewModel)
         LongFormSetting(
             minutes = longFormMinutes,
             onChange = viewModel::setLongFormMinutes,
@@ -166,3 +209,74 @@ private fun LongFormSetting(minutes: Int, onChange: (Int) -> Unit) {
 private fun longFormLabel(minutes: Int): String =
     if (minutes == 0) stringResource(R.string.settings_longform_off)
     else stringResource(R.string.tools_sleep_minutes, minutes)
+
+@Composable
+private fun CarSetting(viewModel: SettingsViewModel) {
+    val car by viewModel.carDevice.collectAsStateWithLifecycle()
+    var choosing by remember { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) choosing = true
+    }
+    val context = LocalContext.current
+
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_car_title)) },
+        supportingContent = {
+            Text(
+                car?.let { stringResource(R.string.settings_car_selected, it.name) }
+                    ?: stringResource(R.string.settings_car_off),
+            )
+        },
+        trailingContent = {
+            OutlinedButton(
+                onClick = {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (granted) choosing = true else permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                },
+            ) {
+                Text(stringResource(R.string.settings_car_choose))
+            }
+        },
+    )
+
+    if (choosing) {
+        val devices = remember { viewModel.pairedDevices() }
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.settings_car_dialog_title)) },
+            text = {
+                if (devices.isEmpty()) {
+                    Text(stringResource(R.string.settings_car_none_paired))
+                } else {
+                    LazyColumn {
+                        items(devices, key = { it.address }) { device ->
+                            ListItem(
+                                headlineContent = { Text(device.name) },
+                                modifier = Modifier.clickable {
+                                    viewModel.setCarDevice(device)
+                                    choosing = false
+                                },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { choosing = false }) {
+                    Text(stringResource(R.string.settings_offline_remove_cancel))
+                }
+            },
+            dismissButton = {
+                if (car != null) {
+                    TextButton(
+                        onClick = {
+                            viewModel.setCarDevice(null)
+                            choosing = false
+                        },
+                    ) { Text(stringResource(R.string.settings_car_turn_off)) }
+                }
+            },
+        )
+    }
+}

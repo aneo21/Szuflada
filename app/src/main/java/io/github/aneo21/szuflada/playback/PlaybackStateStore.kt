@@ -18,6 +18,7 @@
 package io.github.aneo21.szuflada.playback
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -32,6 +33,8 @@ data class SavedQueue(
     val trackIds: List<Long>,
     val index: Int,
     val positionMs: Long,
+    val shuffle: Boolean = false,
+    val repeatMode: Int = 0,
 )
 
 fun encodeIds(ids: List<Long>): String = ids.joinToString(",")
@@ -51,19 +54,33 @@ class PlaybackStateStore @Inject constructor(
             it[QUEUE] = encodeIds(queue.trackIds)
             it[INDEX] = queue.index
             it[POSITION] = queue.positionMs
+            it[SHUFFLE] = queue.shuffle
+            it[REPEAT] = queue.repeatMode
         }
+    }
+
+    suspend fun clear() {
+        context.playbackDataStore.edit { it.clear() }
     }
 
     suspend fun load(): SavedQueue? {
         val prefs = context.playbackDataStore.data.first()
         val ids = decodeIds(prefs[QUEUE].orEmpty())
         if (ids.isEmpty()) return null
-        return SavedQueue(ids, prefs[INDEX] ?: 0, prefs[POSITION] ?: 0)
+        return SavedQueue(
+            ids,
+            prefs[INDEX] ?: 0,
+            prefs[POSITION] ?: 0,
+            prefs[SHUFFLE] ?: false,
+            prefs[REPEAT] ?: 0,
+        )
     }
 
     private companion object {
         val QUEUE = stringPreferencesKey("queue")
         val INDEX = intPreferencesKey("index")
         val POSITION = longPreferencesKey("position_ms")
+        val SHUFFLE = booleanPreferencesKey("shuffle")
+        val REPEAT = intPreferencesKey("repeat_mode")
     }
 }

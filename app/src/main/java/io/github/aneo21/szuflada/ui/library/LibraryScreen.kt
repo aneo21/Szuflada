@@ -23,7 +23,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +35,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -137,7 +142,10 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
         when (LibraryTab.entries[tab]) {
             LibraryTab.TRACKS -> {
                 val tracks by viewModel.tracks.collectAsStateWithLifecycle()
-                TrackList(tracks) { index -> viewModel.play(tracks, index) }
+                TrackList(
+                    tracks,
+                    onEnqueue = { track, next -> viewModel.enqueue(listOf(track), next) },
+                ) { index -> viewModel.play(tracks, index) }
             }
             LibraryTab.ALBUMS -> {
                 val albums by viewModel.albums.collectAsStateWithLifecycle()
@@ -149,6 +157,9 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                             headlineContent = { Text(album.name) },
                             supportingContent = {
                                 Text(listOfNotNull(album.artist, count).joinToString(" · "))
+                            },
+                            trailingContent = {
+                                RowMenu { next -> viewModel.enqueueAlbum(album.name, next) }
                             },
                             modifier = Modifier.clickable { viewModel.open(LibrarySelection.Album(album.name)) },
                         )
@@ -164,6 +175,9 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                             headlineContent = { Text(artist.name) },
                             supportingContent = {
                                 Text(pluralStringResource(R.plurals.track_count, artist.trackCount, artist.trackCount))
+                            },
+                            trailingContent = {
+                                RowMenu { next -> viewModel.enqueueArtist(artist.name, next) }
                             },
                             modifier = Modifier.clickable { viewModel.open(LibrarySelection.Artist(artist.name)) },
                         )
@@ -193,16 +207,32 @@ private fun SelectionDetail(
                 modifier = Modifier.weight(1f),
             )
         }
-        Button(
-            onClick = { viewModel.play(tracks, 0) },
-            enabled = tracks.isNotEmpty(),
+        val context = LocalContext.current
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(stringResource(R.string.library_play_all))
+            Button(
+                onClick = { viewModel.play(tracks, 0) },
+                enabled = tracks.isNotEmpty(),
+            ) {
+                Text(stringResource(R.string.library_play_all))
+            }
+            OutlinedButton(
+                onClick = {
+                    viewModel.enqueue(tracks, false)
+                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
+                },
+                enabled = tracks.isNotEmpty(),
+            ) {
+                Text(stringResource(R.string.menu_add_to_queue))
+            }
         }
-        TrackList(tracks, showAlbum = selection is LibrarySelection.Artist) { index ->
-            viewModel.play(tracks, index)
-        }
+        TrackList(
+            tracks,
+            showAlbum = selection is LibrarySelection.Artist,
+            onEnqueue = { track, next -> viewModel.enqueue(listOf(track), next) },
+        ) { index -> viewModel.play(tracks, index) }
     }
 }
 
@@ -210,6 +240,7 @@ private fun SelectionDetail(
 private fun TrackList(
     tracks: List<TrackEntity>,
     showAlbum: Boolean = false,
+    onEnqueue: (TrackEntity, Boolean) -> Unit,
     onPlay: (Int) -> Unit,
 ) {
     EmptyHint(tracks.isEmpty())
@@ -219,6 +250,7 @@ private fun TrackList(
             ListItem(
                 headlineContent = { Text(track.title) },
                 supportingContent = subtitle?.let { text -> { Text(text) } },
+                trailingContent = { RowMenu { next -> onEnqueue(track, next) } },
                 modifier = Modifier.clickable { onPlay(index) },
             )
         }
@@ -229,5 +261,35 @@ private fun TrackList(
 private fun EmptyHint(empty: Boolean) {
     if (empty) {
         Text(stringResource(R.string.library_empty), modifier = Modifier.padding(16.dp))
+    }
+}
+
+/** "More" button with the queue actions. [onEnqueue] receives true for "play next". */
+@Composable
+private fun RowMenu(onEnqueue: (playNext: Boolean) -> Unit) {
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.menu_more))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_play_next)) },
+                onClick = {
+                    expanded = false
+                    onEnqueue(true)
+                    Toast.makeText(context, R.string.queue_added_next, Toast.LENGTH_SHORT).show()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_add_to_queue)) },
+                onClick = {
+                    expanded = false
+                    onEnqueue(false)
+                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
+                },
+            )
+        }
     }
 }

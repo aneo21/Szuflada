@@ -17,12 +17,21 @@
  */
 package io.github.aneo21.szuflada.playback
 
+import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.aneo21.szuflada.data.TrackEntity
+import java.util.concurrent.atomic.AtomicLong
 
-/** The media id is the database id of the track, so queues can be saved and restored by id. */
+const val QUEUE_UID_KEY = "queue_uid"
+
+private val nextUid = AtomicLong(1)
+
+/**
+ * The media id is the database id of the track, so queues can be saved and restored by id.
+ * Each item also gets a unique queue id, because the same track may be queued more than once.
+ */
 fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())
     .setUri(sourceId.toUri())
@@ -31,6 +40,7 @@ fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
+            .setExtras(Bundle().apply { putLong(QUEUE_UID_KEY, nextUid.getAndIncrement()) })
             .build(),
     )
     .build()

@@ -21,4 +21,19 @@
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
     </plurals>
+    <string name="queue_title_count">Queue (%d)</string>
+    <string name="queue_expand">Expand queue</string>
+    <string name="queue_collapse">Collapse queue</string>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_reorder">Drag to reorder</string>
+    <string name="queue_added">Added to queue</string>
+    <string name="queue_added_next">Will play next</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_play_next">Play next</string>
+    <string name="menu_add_to_queue">Add to queue</string>
+    <string name="player_shuffle">Shuffle</string>
+    <string name="player_repeat_off">Repeat off</string>
+    <string name="player_repeat_all">Repeat all</string>
+    <string name="player_repeat_one">Repeat one</string>
 </resources>

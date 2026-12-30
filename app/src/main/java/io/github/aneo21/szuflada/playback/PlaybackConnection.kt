@@ -24,6 +24,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aneo21.szuflada.data.TrackEntity
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,23 @@ class PlaybackConnection @Inject constructor(
             { _controller.value = runCatching { pending.get() }.getOrNull() },
             ContextCompat.getMainExecutor(context),
         )
+    }
+
+    /**
+     * Adds [tracks] right after the current one when [playNext] is true, otherwise at the end.
+     * With an empty queue the tracks become the queue, ready but paused.
+     */
+    fun enqueue(tracks: List<TrackEntity>, playNext: Boolean) {
+        val controller = _controller.value ?: return
+        if (tracks.isEmpty()) return
+        val items = tracks.map { it.toMediaItem() }
+        if (controller.mediaItemCount == 0) {
+            controller.setMediaItems(items)
+            controller.prepare()
+        } else {
+            val index = if (playNext) controller.currentMediaItemIndex + 1 else controller.mediaItemCount
+            controller.addMediaItems(index, items)
+        }
     }
 
     fun disconnect() {

@@ -58,6 +58,9 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaLibrarySession? = null
 
+    /** Until the saved queue has been restored, an empty player must not erase it. */
+    private var restoreDone = false
+
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
@@ -80,6 +83,8 @@ class PlaybackService : MediaLibraryService() {
                         Player.EVENT_IS_PLAYING_CHANGED,
                         Player.EVENT_POSITION_DISCONTINUITY,
                         Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED,
                     )
                 ) {
                     saveQueue(player)
@@ -93,11 +98,15 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
-            val restored = loadSavedQueue() ?: return@launch
-            if (player.mediaItemCount == 0) {
-                player.setMediaItems(restored.mediaItems, restored.startIndex, restored.startPositionMs)
+            val restored = loadSavedQueue()
+            if (restored != null && player.mediaItemCount == 0) {
+                val items = restored.items
+                player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+                player.shuffleModeEnabled = restored.saved.shuffle
+                player.repeatMode = restored.saved.repeatMode
                 player.prepare()
             }
+            restoreDone = true
         }
     }
 
@@ -122,15 +131,28 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun saveQueue(player: Player) {
-        // An empty queue would erase the saved one before it has been restored.
-        if (player.mediaItemCount == 0) return
+        if (player.mediaItemCount == 0) {
+            if (restoreDone) scope.launch { store.clear() }
+            return
+        }
         val ids = (0 until player.mediaItemCount)
             .mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
-        val queue = SavedQueue(ids, player.currentMediaItemIndex, player.currentPosition.coerceAtLeast(0))
+        val queue = SavedQueue(
+            ids,
+            player.currentMediaItemIndex,
+            player.currentPosition.coerceAtLeast(0),
+            player.shuffleModeEnabled,
+            player.repeatMode,
+        )
         scope.launch { store.save(queue) }
     }
 
-    private suspend fun loadSavedQueue(): MediaSession.MediaItemsWithStartPosition? {
+    private class Restored(
+        val items: MediaSession.MediaItemsWithStartPosition,
+        val saved: SavedQueue,
+    )
+
+    private suspend fun loadSavedQueue(): Restored? {
         val saved = store.load() ?: return null
         val byId = saved.trackIds.chunked(ID_CHUNK_SIZE)
             .flatMap { trackDao.getByIds(it) }
@@ -139,10 +161,13 @@ class PlaybackService : MediaLibraryService() {
         if (tracks.isEmpty()) return null
         val savedTrackId = saved.trackIds.getOrNull(saved.index)
         val index = tracks.indexOfFirst { it.id == savedTrackId }
-        return MediaSession.MediaItemsWithStartPosition(
-            tracks.map { it.toMediaItem() },
-            index.coerceAtLeast(0),
-            if (index >= 0) saved.positionMs else 0,
+        return Restored(
+            MediaSession.MediaItemsWithStartPosition(
+                tracks.map { it.toMediaItem() },
+                index.coerceAtLeast(0),
+                if (index >= 0) saved.positionMs else 0,
+            ),
+            saved,
         )
     }
 
@@ -155,7 +180,7 @@ class PlaybackService : MediaLibraryService() {
             scope.launch {
                 val restored = loadSavedQueue()
                 if (restored != null) {
-                    future.set(restored)
+                    future.set(restored.items)
                 } else {
                     future.setException(UnsupportedOperationException("Nothing to resume"))
                 }

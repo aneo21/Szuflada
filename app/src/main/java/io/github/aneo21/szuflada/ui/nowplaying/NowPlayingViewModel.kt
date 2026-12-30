@@ -19,6 +19,7 @@ package io.github.aneo21.szuflada.ui.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import javax.inject.Inject
@@ -39,20 +40,57 @@ class NowPlayingViewModel @Inject constructor(
         .flatMapLatest { controller -> controller?.nowPlayingFlow() ?: flowOf(NowPlayingState()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NowPlayingState())
 
+    val queue: StateFlow<QueueState> = playbackConnection.controller
+        .flatMapLatest { controller -> controller?.queueFlow() ?: flowOf(QueueState()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QueueState())
+
+    private val controller get() = playbackConnection.controller.value
+
     fun togglePlayPause() {
-        val controller = playbackConnection.controller.value ?: return
+        val controller = controller ?: return
         if (controller.isPlaying) controller.pause() else controller.play()
     }
 
     fun skipToPrevious() {
-        playbackConnection.controller.value?.seekToPrevious()
+        controller?.seekToPrevious()
     }
 
     fun skipToNext() {
-        playbackConnection.controller.value?.seekToNext()
+        controller?.seekToNext()
     }
 
     fun seekTo(positionMs: Long) {
-        playbackConnection.controller.value?.seekTo(positionMs)
+        controller?.seekTo(positionMs)
+    }
+
+    fun jumpTo(index: Int) {
+        val controller = controller ?: return
+        controller.seekToDefaultPosition(index)
+        controller.play()
+    }
+
+    fun remove(index: Int) {
+        controller?.removeMediaItem(index)
+    }
+
+    fun move(from: Int, to: Int) {
+        controller?.moveMediaItem(from, to)
+    }
+
+    fun clearQueue() {
+        controller?.clearMediaItems()
+    }
+
+    fun setShuffle(enabled: Boolean) {
+        controller?.shuffleModeEnabled = enabled
+    }
+
+    fun cycleRepeat() {
+        val controller = controller ?: return
+        controller.repeatMode = when (controller.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
     }
 }

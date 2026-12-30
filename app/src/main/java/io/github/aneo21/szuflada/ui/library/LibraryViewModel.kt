@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -95,6 +96,18 @@ class LibraryViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch { repository.refreshLocal() }
+    }
+
+    fun enqueue(tracks: List<TrackEntity>, playNext: Boolean) {
+        playbackConnection.enqueue(tracks, playNext)
+    }
+
+    fun enqueueAlbum(name: String, playNext: Boolean) {
+        viewModelScope.launch { enqueue(repository.tracksOfAlbum(name).first(), playNext) }
+    }
+
+    fun enqueueArtist(name: String, playNext: Boolean) {
+        viewModelScope.launch { enqueue(repository.tracksOfArtist(name).first(), playNext) }
     }
 
     /** Queues [tracks] and starts playing from [index]. */

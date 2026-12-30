@@ -23,4 +23,19 @@
         <item quantity="many">%d utworów</item>
         <item quantity="other">%d utworu</item>
     </plurals>
+    <string name="queue_title_count">Kolejka (%d)</string>
+    <string name="queue_expand">Rozwiń kolejkę</string>
+    <string name="queue_collapse">Zwiń kolejkę</string>
+    <string name="queue_clear">Wyczyść</string>
+    <string name="queue_remove">Usuń z kolejki</string>
+    <string name="queue_reorder">Przeciągnij, aby zmienić kolejność</string>
+    <string name="queue_added">Dodano do kolejki</string>
+    <string name="queue_added_next">Zagra jako następny</string>
+    <string name="menu_more">Więcej opcji</string>
+    <string name="menu_play_next">Odtwórz jako następny</string>
+    <string name="menu_add_to_queue">Dodaj do kolejki</string>
+    <string name="player_shuffle">Losowo</string>
+    <string name="player_repeat_off">Powtarzanie wyłączone</string>
+    <string name="player_repeat_all">Powtarzaj wszystko</string>
+    <string name="player_repeat_one">Powtarzaj utwór</string>
 </resources>

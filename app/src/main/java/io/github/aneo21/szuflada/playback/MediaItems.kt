@@ -23,6 +23,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.data.TrackEntity
+import io.github.aneo21.szuflada.onedrive.oneDriveUri
 import java.util.concurrent.atomic.AtomicLong
 
 const val QUEUE_UID_KEY = "queue_uid"
@@ -35,7 +36,7 @@ private val nextUid = AtomicLong(1)
  */
 fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())
-    .setUri(sourceId.toUri())
+    .setUri(if (sourceType == SourceType.LOCAL) sourceId.toUri() else oneDriveUri(sourceId))
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(title)

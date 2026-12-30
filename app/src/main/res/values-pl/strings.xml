@@ -47,4 +47,10 @@
     <string name="settings_onedrive_signed_in">Zalogowano jako %1$s</string>
     <string name="settings_onedrive_sign_in">Zaloguj</string>
     <string name="settings_onedrive_sign_out">Wyloguj</string>
+    <string name="library_tab_onedrive">OneDrive</string>
+    <string name="onedrive_root">OneDrive</string>
+    <string name="onedrive_sign_in_hint">Zaloguj się do OneDrive w Ustawieniach, aby przeglądać pliki.</string>
+    <string name="onedrive_empty">Brak folderów i plików audio.</string>
+    <string name="onedrive_retry">Spróbuj ponownie</string>
+    <string name="onedrive_up">Folder wyżej</string>
 </resources>

@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.androidx.palette)
     implementation(libs.microsoft.msal)
+    implementation(libs.gson)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

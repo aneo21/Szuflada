@@ -45,4 +45,10 @@
     <string name="settings_onedrive_signed_in">Signed in as %1$s</string>
     <string name="settings_onedrive_sign_in">Sign in</string>
     <string name="settings_onedrive_sign_out">Sign out</string>
+    <string name="library_tab_onedrive">OneDrive</string>
+    <string name="onedrive_root">OneDrive</string>
+    <string name="onedrive_sign_in_hint">Sign in to OneDrive in Settings to browse your files.</string>
+    <string name="onedrive_empty">No folders or audio files here.</string>
+    <string name="onedrive_retry">Try again</string>
+    <string name="onedrive_up">Up one folder</string>
 </resources>

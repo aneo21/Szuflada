@@ -1,0 +1,88 @@
+/*
+ * Szuflada - an MP3 player for local files and OneDrive.
+ * Copyright (C) 2026 aneo21
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.aneo21.szuflada.onedrive
+
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import io.github.aneo21.szuflada.data.SourceType
+import io.github.aneo21.szuflada.data.TrackEntity
+
+private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "m4b", "aac", "flac", "ogg", "opus", "wav")
+
+/** A folder or file in OneDrive, reduced to what the app needs. */
+data class DriveItem(
+    val id: String,
+    val name: String,
+    val isFolder: Boolean,
+    val isAudio: Boolean,
+    val title: String?,
+    val artist: String?,
+    val album: String?,
+    val durationMs: Long,
+    /** Disc * 1000 + track, as in the local library. */
+    val trackNumber: Int,
+)
+
+data class ChildrenPage(val items: List<DriveItem>, val nextLink: String?)
+
+private fun JsonObject.string(name: String): String? =
+    get(name)?.takeIf { !it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+
+private fun JsonObject.number(name: String): Long? =
+    get(name)?.takeIf { it.isJsonPrimitive && !it.isJsonNull }?.asLong
+
+private fun JsonElement.objectOrNull(): JsonObject? = takeIf { it.isJsonObject }?.asJsonObject
+
+/** Parses a Microsoft Graph "children" response. Items that are neither folders nor audio are kept, filter later. */
+fun parseChildren(json: String): ChildrenPage {
+    val root = JsonParser.parseString(json).asJsonObject
+    val items = root.getAsJsonArray("value").orEmpty().mapNotNull { element ->
+        val item = element.objectOrNull() ?: return@mapNotNull null
+        val id = item.string("id") ?: return@mapNotNull null
+        val name = item.string("name") ?: return@mapNotNull null
+        val file = item.get("file")?.objectOrNull()
+        val audio = item.get("audio")?.objectOrNull()
+        val extension = name.substringAfterLast('.', "").lowercase()
+        val mime = file?.string("mimeType").orEmpty()
+        DriveItem(
+            id = id,
+            name = name,
+            isFolder = item.has("folder"),
+            isAudio = file != null && (mime.startsWith("audio/") || extension in AUDIO_EXTENSIONS),
+            title = audio?.string("title"),
+            artist = audio?.string("artist") ?: audio?.string("albumArtist"),
+            album = audio?.string("album"),
+            durationMs = audio?.number("duration") ?: 0L,
+            trackNumber = ((audio?.number("disc") ?: 0L) * 1000 + (audio?.number("track") ?: 0L)).toInt(),
+        )
+    }
+    return ChildrenPage(items, root.string("@odata.nextLink"))
+}
+
+private fun com.google.gson.JsonArray?.orEmpty(): List<JsonElement> = this?.toList() ?: emptyList()
+
+fun DriveItem.toTrack(): TrackEntity = TrackEntity(
+    sourceType = SourceType.ONEDRIVE,
+    sourceId = id,
+    title = title ?: name.substringBeforeLast('.'),
+    artist = artist,
+    album = album,
+    durationMs = durationMs,
+    trackNumber = trackNumber,
+)

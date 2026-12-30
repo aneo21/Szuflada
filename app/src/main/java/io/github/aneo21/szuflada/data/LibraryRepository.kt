@@ -49,6 +49,23 @@ class LibraryRepository @Inject constructor(
 
     suspend fun refreshLocal() = refresh(localSource)
 
+    /**
+     * Saves [tracks] from one source and returns them with database ids, in the same order.
+     * Existing tracks keep their ids. Nothing is removed.
+     */
+    suspend fun saveTracks(tracks: List<TrackEntity>): List<TrackEntity> {
+        if (tracks.isEmpty()) return emptyList()
+        return database.withTransaction {
+            val type = tracks.first().sourceType
+            val existing = trackDao.keysFor(type).associate { it.sourceId to it.id }
+            trackDao.upsert(tracks.map { it.copy(id = existing[it.sourceId] ?: 0) })
+            val saved = tracks.map { it.sourceId }.chunked(500)
+                .flatMap { trackDao.getBySourceIds(type, it) }
+                .associateBy { it.sourceId }
+            tracks.mapNotNull { saved[it.sourceId] }
+        }
+    }
+
     /** Replaces the stored tracks of [source] with a fresh scan, keeping ids of unchanged tracks. */
     private suspend fun refresh(source: MusicSource) {
         val scanned = source.loadTracks()

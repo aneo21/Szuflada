@@ -40,7 +40,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 2 | Odtwarzacz i usługa w tle, powiadomienie, zapis kolejki i pozycji | Zrobiony |
 | 3 | Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie | Zrobiony |
 | – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
-| 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | W toku: logowanie MSAL w Ustawieniach gotowe do sprawdzenia, reszta do zrobienia |
+| 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Zrobiony (logowanie, przeglądarka folderów, strumieniowanie z odświeżaniem linku). Do zrobienia: indeks całego dysku do wyszukiwania i albumów, okładki z OneDrive, komunikaty o wygasłym logowaniu |
 | 5 | Offline z OneDrive i własny tryb samochodowy | Do zrobienia |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Do zrobienia |
 | 7 | Android Auto | Do zrobienia |

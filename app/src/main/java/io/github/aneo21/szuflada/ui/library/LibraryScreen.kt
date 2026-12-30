@@ -64,11 +64,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
 import io.github.aneo21.szuflada.data.TrackEntity
+import io.github.aneo21.szuflada.ui.onedrive.OneDriveTab
 
 private enum class LibraryTab(val label: Int) {
     TRACKS(R.string.library_tab_tracks),
     ALBUMS(R.string.library_tab_albums),
     ARTISTS(R.string.library_tab_artists),
+    ONEDRIVE(R.string.library_tab_onedrive),
 }
 
 @Composable
@@ -123,13 +125,15 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
     val query by viewModel.query.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = viewModel::onQueryChange,
-            label = { Text(stringResource(R.string.library_search)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        if (LibraryTab.entries[tab] != LibraryTab.ONEDRIVE) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = viewModel::onQueryChange,
+                label = { Text(stringResource(R.string.library_search)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
         PrimaryTabRow(selectedTabIndex = tab) {
             LibraryTab.entries.forEach { entry ->
                 Tab(
@@ -166,6 +170,7 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                     }
                 }
             }
+            LibraryTab.ONEDRIVE -> OneDriveTab()
             LibraryTab.ARTISTS -> {
                 val artists by viewModel.artists.collectAsStateWithLifecycle()
                 EmptyHint(artists.isEmpty())

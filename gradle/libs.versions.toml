@@ -16,6 +16,7 @@ datastore = "1.2.1"
 reorderable = "3.0.0"
 palette = "1.1.0"
 msal = "8.7.1"
+gson = "2.13.2"
 room = "2.8.5"
 
 [libraries]
@@ -52,6 +53,8 @@ reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.r
 androidx-palette = { group = "androidx.palette", name = "palette", version.ref = "palette" }
 
 microsoft-msal = { group = "com.microsoft.identity.client", name = "msal", version.ref = "msal" }
+
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -42,7 +42,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 3 | Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie | Zrobiony |
 | – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
 | 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Zrobiony (logowanie, przeglądarka folderów, strumieniowanie z odświeżaniem linku). Do zrobienia: indeks całego dysku do wyszukiwania i albumów, okładki z OneDrive, komunikaty o wygasłym logowaniu |
-| 5 | Offline z OneDrive i własny tryb samochodowy | W toku: offline (pobieranie przez Media3 DownloadManager, odtwarzanie z pamięci podręcznej przed siecią) |
+| 5 | Offline z OneDrive i własny tryb samochodowy | Zrobiony: pobieranie offline (pliki i foldery), tryb samochodowy włączany ręcznie z ekranu Odtwarzanie. Do zrobienia: automatyczne włączanie po połączeniu z Bluetooth auta (ustawienie) |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Częściowo: okładki, Ustawienia, długie nagrania (pozycja dla każdego pliku, prędkość, skoki 15/30 s, timer uśpienia). Do zrobienia: playlisty, equalizer, ręczne oznaczanie audiobooków |
 | 7 | Android Auto | Do zrobienia |
 | 8 | Publikacja w Google Play | Do zrobienia |

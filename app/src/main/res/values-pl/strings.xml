@@ -77,4 +77,6 @@
     <string name="settings_longform_title">Długie nagrania</string>
     <string name="settings_longform_summary">Pamiętaj pozycję i prędkość nagrań od tej długości, np. audiobooków i podcastów. Pokazuje dodatkowe przyciski w odtwarzaczu.</string>
     <string name="settings_longform_off">Wyłączone</string>
+    <string name="car_mode_enter">Tryb samochodowy</string>
+    <string name="car_mode_exit">Zamknij tryb samochodowy</string>
 </resources>

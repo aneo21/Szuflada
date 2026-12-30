@@ -75,4 +75,6 @@
     <string name="settings_longform_title">Long recordings</string>
     <string name="settings_longform_summary">Remember the position and the speed of recordings at least this long, for audiobooks and podcasts. Shows extra controls in the player.</string>
     <string name="settings_longform_off">Off</string>
+    <string name="car_mode_enter">Car mode</string>
+    <string name="car_mode_exit">Close car mode</string>
 </resources>

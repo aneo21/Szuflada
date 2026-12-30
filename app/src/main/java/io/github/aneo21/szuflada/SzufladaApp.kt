@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import io.github.aneo21.szuflada.ui.car.CarModeScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,9 +65,15 @@ private const val TINT_STRENGTH = 0.4f
 @Composable
 fun SzufladaApp() {
     var current by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
+    var carMode by rememberSaveable { mutableStateOf(false) }
     val nowPlayingViewModel: NowPlayingViewModel = hiltViewModel()
     val playing by nowPlayingViewModel.state.collectAsStateWithLifecycle()
     val artwork by nowPlayingViewModel.artwork.collectAsStateWithLifecycle()
+
+    if (carMode) {
+        CarModeScreen(viewModel = nowPlayingViewModel, onExit = { carMode = false })
+        return
+    }
 
     val surface = MaterialTheme.colorScheme.surface
     val dominant = artwork?.dominantColor
@@ -106,7 +113,7 @@ fun SzufladaApp() {
                     Box(modifier = Modifier.weight(1f)) {
                         when (current) {
                             AppDestination.LIBRARY -> LibraryScreen()
-                            AppDestination.NOW_PLAYING -> NowPlayingScreen()
+                            AppDestination.NOW_PLAYING -> NowPlayingScreen(onCarMode = { carMode = true })
                             AppDestination.SETTINGS -> SettingsScreen()
                         }
                     }

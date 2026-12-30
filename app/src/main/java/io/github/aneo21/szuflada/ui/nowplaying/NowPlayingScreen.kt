@@ -88,6 +88,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun NowPlayingScreen(
     modifier: Modifier = Modifier,
+    onCarMode: () -> Unit = {},
     viewModel: NowPlayingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -138,6 +139,10 @@ fun NowPlayingScreen(
             if (longForm) {
                 LongFormTools(state.speed, sleepState, viewModel)
             }
+        }
+
+        IconButton(onClick = onCarMode, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+            Icon(painterResource(R.drawable.ic_directions_car), stringResource(R.string.car_mode_enter))
         }
 
         if (queueExpanded) {

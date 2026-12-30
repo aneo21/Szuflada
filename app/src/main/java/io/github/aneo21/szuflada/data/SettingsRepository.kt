@@ -20,12 +20,17 @@ package io.github.aneo21.szuflada.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+/** Tracks of at least this many minutes count as long-form unless the setting says otherwise. */
+const val DEFAULT_LONG_FORM_MINUTES = 10
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -40,7 +45,26 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { it[SHOW_COVERS] = enabled }
     }
 
+    /** Tracks at least this long count as long-form (audiobook, podcast). 0 turns the feature off. */
+    val longFormMinutes: Flow<Int> = context.settingsDataStore.data.map { it[LONG_FORM_MINUTES] ?: DEFAULT_LONG_FORM_MINUTES }
+
+    suspend fun setLongFormMinutes(minutes: Int) {
+        context.settingsDataStore.edit { it[LONG_FORM_MINUTES] = minutes }
+    }
+
+    /** Playback speed remembered separately for long-form tracks and for short ones (music). */
+    val speedLongForm: Flow<Float> = context.settingsDataStore.data.map { it[SPEED_LONG] ?: 1f }
+
+    val speedShort: Flow<Float> = context.settingsDataStore.data.map { it[SPEED_SHORT] ?: 1f }
+
+    suspend fun setSpeed(longForm: Boolean, speed: Float) {
+        context.settingsDataStore.edit { it[if (longForm) SPEED_LONG else SPEED_SHORT] = speed }
+    }
+
     private companion object {
         val SHOW_COVERS = booleanPreferencesKey("show_covers")
+        val LONG_FORM_MINUTES = intPreferencesKey("long_form_minutes")
+        val SPEED_LONG = floatPreferencesKey("speed_long_form")
+        val SPEED_SHORT = floatPreferencesKey("speed_short")
     }
 }

@@ -23,6 +23,9 @@ import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.playback.PlaybackConnection
+import io.github.aneo21.szuflada.playback.SleepTimer
+import io.github.aneo21.szuflada.playback.SleepTimerState
+import io.github.aneo21.szuflada.playback.isLongForm
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,8 +43,11 @@ import kotlinx.coroutines.flow.stateIn
 class NowPlayingViewModel @Inject constructor(
     private val playbackConnection: PlaybackConnection,
     private val artworkRepository: ArtworkRepository,
+    private val sleepTimer: SleepTimer,
     settings: SettingsRepository,
 ) : ViewModel() {
+
+    val sleepState: StateFlow<SleepTimerState> = sleepTimer.state
 
     val showCovers: StateFlow<Boolean> = settings.showCovers
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -63,6 +69,11 @@ class NowPlayingViewModel @Inject constructor(
         .mapLatest { uri -> uri?.let { artworkRepository.load(it) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** True for long recordings such as audiobook chapters, which get the extra controls. */
+    val longForm: StateFlow<Boolean> = combine(state.map { it.durationMs }, settings.longFormMinutes) {
+            duration, minutes -> isLongForm(duration, minutes)
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     private val controller get() = playbackConnection.controller.value
 
     fun togglePlayPause() {
@@ -81,6 +92,27 @@ class NowPlayingViewModel @Inject constructor(
     fun seekTo(positionMs: Long) {
         controller?.seekTo(positionMs)
     }
+
+    fun seekBack() {
+        controller?.seekBack()
+    }
+
+    fun seekForward() {
+        controller?.seekForward()
+    }
+
+    fun cycleSpeed() {
+        val controller = controller ?: return
+        val current = controller.playbackParameters.speed
+        val next = SPEEDS.firstOrNull { it > current + 0.01f } ?: SPEEDS.first()
+        controller.setPlaybackSpeed(next)
+    }
+
+    fun startSleepTimer(minutes: Int) = sleepTimer.start(minutes)
+
+    fun sleepAtEndOfTrack() = sleepTimer.startAtEndOfTrack()
+
+    fun cancelSleepTimer() = sleepTimer.cancel()
 
     fun jumpTo(index: Int) {
         val controller = controller ?: return
@@ -113,3 +145,5 @@ class NowPlayingViewModel @Inject constructor(
         }
     }
 }
+
+private val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)

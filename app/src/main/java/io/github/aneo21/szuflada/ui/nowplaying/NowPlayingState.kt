@@ -35,6 +35,7 @@ data class NowPlayingState(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    val speed: Float = 1f,
 )
 
 private const val POSITION_POLL_MS = 500L
@@ -55,6 +56,7 @@ fun Player.nowPlayingFlow(): Flow<NowPlayingState> = callbackFlow {
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = if (duration == C.TIME_UNSET) 0 else duration,
+            speed = player.playbackParameters.speed,
         )
     }
 

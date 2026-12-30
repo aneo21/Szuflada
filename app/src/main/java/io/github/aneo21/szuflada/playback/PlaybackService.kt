@@ -34,6 +34,8 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.aneo21.szuflada.data.ResumePositionDao
+import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.data.TrackDao
 import io.github.aneo21.szuflada.offline.DOWNLOAD_CACHE
 import io.github.aneo21.szuflada.offline.UPSTREAM
@@ -49,6 +51,8 @@ import kotlinx.coroutines.launch
 
 private const val SAVE_INTERVAL_MS = 5_000L
 private const val ID_CHUNK_SIZE = 500
+private const val SEEK_BACK_MS = 15_000L
+private const val SEEK_FORWARD_MS = 30_000L
 
 /**
  * Hosts the player and its media session so playback continues in the background
@@ -61,6 +65,8 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var store: PlaybackStateStore
     @Inject lateinit var trackDao: TrackDao
+    @Inject lateinit var resumePositions: ResumePositionDao
+    @Inject lateinit var settings: SettingsRepository
     @Inject @Named(DOWNLOAD_CACHE) lateinit var downloadCache: Cache
     @Inject @Named(UPSTREAM) lateinit var upstream: DataSource.Factory
 
@@ -88,8 +94,11 @@ class PlaybackService : MediaLibraryService() {
                 /* handleAudioFocus = */ true,
             )
             .setHandleAudioBecomingNoisy(true)
+            .setSeekBackIncrementMs(SEEK_BACK_MS)
+            .setSeekForwardIncrementMs(SEEK_FORWARD_MS)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        LongFormManager(player, scope, resumePositions, settings).start()
         session = MediaLibrarySession.Builder(this, player, SessionCallback())
             .setBitmapLoader(SzufladaBitmapLoader(this))
             .build()

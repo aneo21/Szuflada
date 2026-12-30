@@ -22,11 +22,13 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TrackEntity::class, FolderMemberEntity::class], version = 3)
+@Database(entities = [TrackEntity::class, FolderMemberEntity::class, ResumePosition::class], version = 4)
 abstract class SzufladaDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 
     abstract fun folderMemberDao(): FolderMemberDao
+
+    abstract fun resumePositionDao(): ResumePositionDao
 }
 
 /** Adds the track number used to order albums. Rescanning fills real values. */
@@ -42,6 +44,16 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `folder_members` (`folderId` TEXT NOT NULL, " +
                 "`itemId` TEXT NOT NULL, PRIMARY KEY(`folderId`, `itemId`))",
+        )
+    }
+}
+
+/** Adds the table with the resume positions of long tracks. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `resume_positions` (`trackId` INTEGER NOT NULL, " +
+                "`positionMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`))",
         )
     }
 }

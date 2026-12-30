@@ -21,7 +21,10 @@ import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -52,6 +55,7 @@ fun SettingsScreen(
     val activity = LocalActivity.current
     val context = LocalContext.current
     val offlineBytes by viewModel.offlineBytes.collectAsStateWithLifecycle()
+    val longFormMinutes by viewModel.longFormMinutes.collectAsStateWithLifecycle()
     var confirmRemoval by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.refreshOfflineBytes() }
 
@@ -115,6 +119,10 @@ fun SettingsScreen(
                 }
             },
         )
+        LongFormSetting(
+            minutes = longFormMinutes,
+            onChange = viewModel::setLongFormMinutes,
+        )
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_covers_title)) },
             supportingContent = { Text(stringResource(R.string.settings_covers_summary)) },
@@ -124,3 +132,37 @@ fun SettingsScreen(
         )
     }
 }
+
+private val LONG_FORM_OPTIONS = listOf(5, 10, 20, 30, 0)
+
+@Composable
+private fun LongFormSetting(minutes: Int, onChange: (Int) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_longform_title)) },
+        supportingContent = { Text(stringResource(R.string.settings_longform_summary)) },
+        trailingContent = {
+            Box {
+                OutlinedButton(onClick = { menu = true }) {
+                    Text(longFormLabel(minutes))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    LONG_FORM_OPTIONS.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(longFormLabel(option)) },
+                            onClick = {
+                                menu = false
+                                onChange(option)
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun longFormLabel(minutes: Int): String =
+    if (minutes == 0) stringResource(R.string.settings_longform_off)
+    else stringResource(R.string.tools_sleep_minutes, minutes)

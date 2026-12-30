@@ -21,6 +21,7 @@ import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aneo21.szuflada.data.DEFAULT_LONG_FORM_MINUTES
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.offline.OfflineRepository
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
@@ -39,6 +40,13 @@ class SettingsViewModel @Inject constructor(
     private val oneDriveAuth: OneDriveAuth,
     private val offlineRepository: OfflineRepository,
 ) : ViewModel() {
+
+    val longFormMinutes: StateFlow<Int> = settings.longFormMinutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_LONG_FORM_MINUTES)
+
+    fun setLongFormMinutes(minutes: Int) {
+        viewModelScope.launch { settings.setLongFormMinutes(minutes) }
+    }
 
     /** Disk space used by downloaded OneDrive files, in bytes. */
     val offlineBytes = MutableStateFlow(0L)

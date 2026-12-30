@@ -42,6 +42,7 @@ fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
+            .setDurationMs(durationMs.takeIf { it > 0 })
             .setArtworkUri(if (sourceType == SourceType.LOCAL) sourceId.toUri() else null)
             .setExtras(Bundle().apply { putLong(QUEUE_UID_KEY, nextUid.getAndIncrement()) })
             .build(),

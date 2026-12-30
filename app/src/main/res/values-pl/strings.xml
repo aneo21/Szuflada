@@ -66,4 +66,15 @@
     <string name="settings_offline_remove_text">Pliki zostają w OneDrive. Możesz pobrać je ponownie.</string>
     <string name="settings_offline_remove_confirm">Usuń</string>
     <string name="settings_offline_remove_cancel">Anuluj</string>
+    <string name="tools_skip_back">Cofnij o 15 sekund</string>
+    <string name="tools_skip_forward">Do przodu o 30 sekund</string>
+    <string name="tools_speed_value">%1$.2f×</string>
+    <string name="tools_sleep_timer">Timer uśpienia</string>
+    <string name="tools_sleep_minutes">%1$d min</string>
+    <string name="tools_sleep_end_of_track">Do końca tego utworu</string>
+    <string name="tools_sleep_track_short">Koniec utworu</string>
+    <string name="tools_sleep_cancel">Wyłącz timer</string>
+    <string name="settings_longform_title">Długie nagrania</string>
+    <string name="settings_longform_summary">Pamiętaj pozycję i prędkość nagrań od tej długości, np. audiobooków i podcastów. Pokazuje dodatkowe przyciski w odtwarzaczu.</string>
+    <string name="settings_longform_off">Wyłączone</string>
 </resources>

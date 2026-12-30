@@ -20,8 +20,10 @@ package io.github.aneo21.szuflada.ui.nowplaying
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -39,6 +41,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.ListItem
@@ -58,6 +63,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +75,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.playback.SleepTimerState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -79,6 +89,8 @@ fun NowPlayingScreen(
     var queueExpanded by rememberSaveable { mutableStateOf(false) }
     val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
     val artwork by viewModel.artwork.collectAsStateWithLifecycle()
+    val longForm by viewModel.longForm.collectAsStateWithLifecycle()
+    val sleepState by viewModel.sleepState.collectAsStateWithLifecycle()
 
     if (!state.hasMedia) {
         Column(
@@ -100,7 +112,8 @@ fun NowPlayingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (showCovers && !queueExpanded) {
-                Cover(artwork, modifier = Modifier.padding(bottom = 24.dp))
+                // The cover takes only the space left by the controls, so nothing is pushed off screen.
+                Cover(artwork, modifier = Modifier.weight(1f, fill = false).padding(bottom = 24.dp))
             }
             TrackInfo(state)
             PositionBar(
@@ -111,6 +124,9 @@ fun NowPlayingScreen(
             )
             TransportControls(state.isPlaying, viewModel)
             ModeButtons(queue, viewModel)
+            if (longForm) {
+                LongFormTools(state.speed, sleepState, viewModel)
+            }
         }
 
         Row(
@@ -150,7 +166,9 @@ private fun Cover(artwork: Artwork?, modifier: Modifier = Modifier) {
         shape = RoundedCornerShape(4.dp),
         shadowElevation = 8.dp,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier.fillMaxWidth(0.7f).widthIn(max = 280.dp).aspectRatio(1f),
+        modifier = modifier
+            .sizeIn(maxWidth = 280.dp, maxHeight = 280.dp)
+            .aspectRatio(1f, matchHeightConstraintsFirst = true),
     ) {
         if (artwork != null) {
             Image(
@@ -361,4 +379,94 @@ internal fun formatTime(ms: Long): String {
     val seconds = totalSeconds % 60
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
     else "%d:%02d".format(minutes, seconds)
+}
+
+/** Controls for audiobooks and podcasts: skip back and forward, speed and sleep timer. */
+@Composable
+private fun LongFormTools(speed: Float, sleep: SleepTimerState, viewModel: NowPlayingViewModel) {
+    val outline = subtleOutline()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+    ) {
+        SkipButton(R.drawable.ic_replay, "15", stringResource(R.string.tools_skip_back), viewModel::seekBack)
+        OutlinedButton(
+            onClick = viewModel::cycleSpeed,
+            border = outline,
+            contentPadding = PaddingValues(horizontal = 14.dp),
+            modifier = Modifier.height(40.dp),
+        ) {
+            Text(stringResource(R.string.tools_speed_value, speed))
+        }
+        SleepButton(sleep, viewModel, outline)
+        SkipButton(R.drawable.ic_forward, "30", stringResource(R.string.tools_skip_forward), viewModel::seekForward)
+    }
+}
+
+@Composable
+private fun SkipButton(icon: Int, label: String, description: String, onClick: () -> Unit) {
+    OutlinedIconButton(
+        onClick = onClick,
+        border = subtleOutline(),
+        modifier = Modifier.size(44.dp).semantics { contentDescription = description },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(28.dp))
+            Text(label, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun SleepButton(sleep: SleepTimerState, viewModel: NowPlayingViewModel, outline: BorderStroke) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(
+            onClick = { menu = true },
+            border = outline,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.height(40.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_bedtime),
+                stringResource(R.string.tools_sleep_timer),
+                modifier = Modifier.size(20.dp),
+            )
+            when (sleep) {
+                is SleepTimerState.Countdown ->
+                    Text(" " + formatTime(sleep.remainingMs), style = MaterialTheme.typography.labelLarge)
+                SleepTimerState.EndOfTrack ->
+                    Text(" " + stringResource(R.string.tools_sleep_track_short), style = MaterialTheme.typography.labelLarge)
+                SleepTimerState.Off -> Unit
+            }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            listOf(15, 30, 45, 60).forEach { minutes ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_sleep_minutes, minutes)) },
+                    onClick = {
+                        menu = false
+                        viewModel.startSleepTimer(minutes)
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tools_sleep_end_of_track)) },
+                onClick = {
+                    menu = false
+                    viewModel.sleepAtEndOfTrack()
+                },
+            )
+            if (sleep != SleepTimerState.Off) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_sleep_cancel)) },
+                    onClick = {
+                        menu = false
+                        viewModel.cancelSleepTimer()
+                    },
+                )
+            }
+        }
+    }
 }

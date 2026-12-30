@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import io.github.aneo21.szuflada.ui.PlaceholderScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
+import io.github.aneo21.szuflada.ui.nowplaying.NowPlayingScreen
 
 enum class AppDestination(
     @StringRes val label: Int,
@@ -72,8 +73,7 @@ fun SzufladaApp() {
             val contentModifier = Modifier.padding(innerPadding)
             when (current) {
                 AppDestination.LIBRARY -> LibraryScreen(contentModifier)
-                AppDestination.NOW_PLAYING ->
-                    PlaceholderScreen(stringResource(R.string.nav_now_playing), contentModifier)
+                AppDestination.NOW_PLAYING -> NowPlayingScreen(contentModifier)
                 AppDestination.SETTINGS ->
                     PlaceholderScreen(stringResource(R.string.nav_settings), contentModifier)
             }

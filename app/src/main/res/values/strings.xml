@@ -7,4 +7,9 @@
     <string name="library_grant_permission">Allow access</string>
     <string name="library_search">Search title, artist or album</string>
     <string name="library_empty">No tracks found.</string>
+    <string name="now_playing_empty">Nothing is playing. Pick a track in the library.</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_previous">Previous track</string>
+    <string name="player_next">Next track</string>
 </resources>

@@ -7,4 +7,9 @@
     <string name="library_grant_permission">Zezwól na dostęp</string>
     <string name="library_search">Szukaj po tytule, wykonawcy lub albumie</string>
     <string name="library_empty">Nie znaleziono utworów.</string>
+    <string name="now_playing_empty">Nic nie gra. Wybierz utwór w bibliotece.</string>
+    <string name="player_play">Odtwórz</string>
+    <string name="player_pause">Wstrzymaj</string>
+    <string name="player_previous">Poprzedni utwór</string>
+    <string name="player_next">Następny utwór</string>
 </resources>

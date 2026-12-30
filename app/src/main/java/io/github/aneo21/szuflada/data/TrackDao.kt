@@ -24,6 +24,10 @@ import kotlinx.coroutines.flow.Flow
 
 data class TrackKey(val id: Long, val sourceId: String)
 
+data class AlbumSummary(val name: String, val artist: String?, val trackCount: Int)
+
+data class ArtistSummary(val name: String, val trackCount: Int)
+
 @Dao
 interface TrackDao {
     /** [pattern] is a LIKE pattern, see [escapeLike]. Empty pattern (`%%`) returns everything. */
@@ -35,6 +39,33 @@ interface TrackDao {
         """,
     )
     fun search(pattern: String): Flow<List<TrackEntity>>
+
+    @Query(
+        """
+        SELECT album AS name, MIN(artist) AS artist, COUNT(*) AS trackCount FROM tracks
+        WHERE album IS NOT NULL AND album LIKE :pattern ESCAPE '\'
+        GROUP BY album ORDER BY album COLLATE NOCASE
+        """,
+    )
+    fun searchAlbums(pattern: String): Flow<List<AlbumSummary>>
+
+    @Query(
+        """
+        SELECT artist AS name, COUNT(*) AS trackCount FROM tracks
+        WHERE artist IS NOT NULL AND artist LIKE :pattern ESCAPE '\'
+        GROUP BY artist ORDER BY artist COLLATE NOCASE
+        """,
+    )
+    fun searchArtists(pattern: String): Flow<List<ArtistSummary>>
+
+    @Query("SELECT * FROM tracks WHERE album = :album ORDER BY trackNumber, title COLLATE NOCASE")
+    fun observeByAlbum(album: String): Flow<List<TrackEntity>>
+
+    @Query(
+        "SELECT * FROM tracks WHERE artist = :artist " +
+            "ORDER BY album COLLATE NOCASE, trackNumber, title COLLATE NOCASE",
+    )
+    fun observeByArtist(artist: String): Flow<List<TrackEntity>>
 
     @Query("SELECT * FROM tracks WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<TrackEntity>

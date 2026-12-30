@@ -42,6 +42,7 @@ class LocalSource @Inject constructor(
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.TRACK,
         )
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val tracks = mutableListOf<TrackEntity>()
@@ -53,6 +54,7 @@ class LocalSource @Inject constructor(
             val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
             while (cursor.moveToNext()) {
                 val uri = ContentUris.withAppendedId(collection, cursor.getLong(idCol))
                 tracks += TrackEntity(
@@ -62,6 +64,7 @@ class LocalSource @Inject constructor(
                     artist = cursor.getString(artistCol).takeUnless { it == MediaStore.UNKNOWN_STRING },
                     album = cursor.getString(albumCol).takeUnless { it == MediaStore.UNKNOWN_STRING },
                     durationMs = cursor.getLong(durationCol),
+                    trackNumber = cursor.getInt(trackCol),
                 )
             }
         }

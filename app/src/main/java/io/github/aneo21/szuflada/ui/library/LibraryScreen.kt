@@ -19,19 +19,27 @@ package io.github.aneo21.szuflada.ui.library
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,12 +50,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.data.TrackEntity
+
+private enum class LibraryTab(val label: Int) {
+    TRACKS(R.string.library_tab_tracks),
+    ALBUMS(R.string.library_tab_albums),
+    ARTISTS(R.string.library_tab_artists),
+}
 
 @Composable
 fun LibraryScreen(
@@ -84,8 +101,21 @@ fun LibraryScreen(
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    BackHandler(enabled = selection != null) { viewModel.closeSelection() }
+
+    val current = selection
+    if (current != null) {
+        SelectionDetail(current, viewModel, modifier)
+    } else {
+        LibraryHome(viewModel, modifier)
+    }
+}
+
+@Composable
+private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
-    val tracks by viewModel.tracks.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -95,20 +125,109 @@ fun LibraryScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        if (tracks.isEmpty()) {
-            Text(
-                stringResource(R.string.library_empty),
-                modifier = Modifier.padding(16.dp),
-            )
-        }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                ListItem(
-                    headlineContent = { Text(track.title) },
-                    supportingContent = track.artist?.let { artist -> { Text(artist) } },
-                    modifier = Modifier.clickable { viewModel.play(index) },
+        PrimaryTabRow(selectedTabIndex = tab) {
+            LibraryTab.entries.forEach { entry ->
+                Tab(
+                    selected = tab == entry.ordinal,
+                    onClick = { viewModel.tab.value = entry.ordinal },
+                    text = { Text(stringResource(entry.label)) },
                 )
             }
         }
+        when (LibraryTab.entries[tab]) {
+            LibraryTab.TRACKS -> {
+                val tracks by viewModel.tracks.collectAsStateWithLifecycle()
+                TrackList(tracks) { index -> viewModel.play(tracks, index) }
+            }
+            LibraryTab.ALBUMS -> {
+                val albums by viewModel.albums.collectAsStateWithLifecycle()
+                EmptyHint(albums.isEmpty())
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(albums, key = { it.name }) { album ->
+                        val count = pluralStringResource(R.plurals.track_count, album.trackCount, album.trackCount)
+                        ListItem(
+                            headlineContent = { Text(album.name) },
+                            supportingContent = {
+                                Text(listOfNotNull(album.artist, count).joinToString(" · "))
+                            },
+                            modifier = Modifier.clickable { viewModel.open(LibrarySelection.Album(album.name)) },
+                        )
+                    }
+                }
+            }
+            LibraryTab.ARTISTS -> {
+                val artists by viewModel.artists.collectAsStateWithLifecycle()
+                EmptyHint(artists.isEmpty())
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(artists, key = { it.name }) { artist ->
+                        ListItem(
+                            headlineContent = { Text(artist.name) },
+                            supportingContent = {
+                                Text(pluralStringResource(R.plurals.track_count, artist.trackCount, artist.trackCount))
+                            },
+                            modifier = Modifier.clickable { viewModel.open(LibrarySelection.Artist(artist.name)) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionDetail(
+    selection: LibrarySelection,
+    viewModel: LibraryViewModel,
+    modifier: Modifier,
+) {
+    val tracks by viewModel.selectionTracks.collectAsStateWithLifecycle()
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 16.dp)) {
+            IconButton(onClick = viewModel::closeSelection) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.library_back))
+            }
+            Text(
+                selection.title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Button(
+            onClick = { viewModel.play(tracks, 0) },
+            enabled = tracks.isNotEmpty(),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(stringResource(R.string.library_play_all))
+        }
+        TrackList(tracks, showAlbum = selection is LibrarySelection.Artist) { index ->
+            viewModel.play(tracks, index)
+        }
+    }
+}
+
+@Composable
+private fun TrackList(
+    tracks: List<TrackEntity>,
+    showAlbum: Boolean = false,
+    onPlay: (Int) -> Unit,
+) {
+    EmptyHint(tracks.isEmpty())
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+            val subtitle = if (showAlbum) track.album else track.artist
+            ListItem(
+                headlineContent = { Text(track.title) },
+                supportingContent = subtitle?.let { text -> { Text(text) } },
+                modifier = Modifier.clickable { onPlay(index) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyHint(empty: Boolean) {
+    if (empty) {
+        Text(stringResource(R.string.library_empty), modifier = Modifier.padding(16.dp))
     }
 }

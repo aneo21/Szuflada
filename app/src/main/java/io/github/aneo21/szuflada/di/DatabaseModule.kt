@@ -24,6 +24,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.aneo21.szuflada.data.MIGRATION_1_2
 import io.github.aneo21.szuflada.data.SzufladaDatabase
 import io.github.aneo21.szuflada.data.TrackDao
 import javax.inject.Singleton
@@ -34,7 +35,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SzufladaDatabase =
-        Room.databaseBuilder(context, SzufladaDatabase::class.java, "szuflada.db").build()
+        Room.databaseBuilder(context, SzufladaDatabase::class.java, "szuflada.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideTrackDao(db: SzufladaDatabase): TrackDao = db.trackDao()

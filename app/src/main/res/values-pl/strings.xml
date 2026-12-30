@@ -12,4 +12,15 @@
     <string name="player_pause">Wstrzymaj</string>
     <string name="player_previous">Poprzedni utwór</string>
     <string name="player_next">Następny utwór</string>
+    <string name="library_tab_tracks">Utwory</string>
+    <string name="library_tab_albums">Albumy</string>
+    <string name="library_tab_artists">Wykonawcy</string>
+    <string name="library_play_all">Odtwórz wszystko</string>
+    <string name="library_back">Wstecz</string>
+    <plurals name="track_count">
+        <item quantity="one">%d utwór</item>
+        <item quantity="few">%d utwory</item>
+        <item quantity="many">%d utworów</item>
+        <item quantity="other">%d utworu</item>
+    </plurals>
 </resources>

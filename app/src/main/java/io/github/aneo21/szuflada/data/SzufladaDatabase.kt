@@ -19,8 +19,17 @@ package io.github.aneo21.szuflada.data
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TrackEntity::class], version = 1)
+@Database(entities = [TrackEntity::class], version = 2)
 abstract class SzufladaDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
+}
+
+/** Adds the track number used to order albums. Rescanning fills real values. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN trackNumber INTEGER NOT NULL DEFAULT 0")
+    }
 }

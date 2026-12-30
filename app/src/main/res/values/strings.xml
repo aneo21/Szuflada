@@ -12,4 +12,13 @@
     <string name="player_pause">Pause</string>
     <string name="player_previous">Previous track</string>
     <string name="player_next">Next track</string>
+    <string name="library_tab_tracks">Tracks</string>
+    <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_artists">Artists</string>
+    <string name="library_play_all">Play all</string>
+    <string name="library_back">Back</string>
+    <plurals name="track_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
 </resources>

@@ -39,6 +39,14 @@ class LibraryRepository @Inject constructor(
 ) {
     fun search(query: String): Flow<List<TrackEntity>> = trackDao.search(likePattern(query))
 
+    fun searchAlbums(query: String): Flow<List<AlbumSummary>> = trackDao.searchAlbums(likePattern(query))
+
+    fun searchArtists(query: String): Flow<List<ArtistSummary>> = trackDao.searchArtists(likePattern(query))
+
+    fun tracksOfAlbum(album: String): Flow<List<TrackEntity>> = trackDao.observeByAlbum(album)
+
+    fun tracksOfArtist(artist: String): Flow<List<TrackEntity>> = trackDao.observeByArtist(artist)
+
     suspend fun refreshLocal() = refresh(localSource)
 
     /** Replaces the stored tracks of [source] with a fresh scan, keeping ids of unchanged tracks. */

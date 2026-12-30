@@ -17,6 +17,7 @@
  */
 package io.github.aneo21.szuflada.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -36,4 +37,6 @@ data class TrackEntity(
     val artist: String?,
     val album: String?,
     val durationMs: Long,
+    /** MediaStore value: disc * 1000 + track, so plain sorting keeps disc order. */
+    @ColumnInfo(defaultValue = "0") val trackNumber: Int = 0,
 )

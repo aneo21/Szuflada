@@ -19,17 +19,60 @@ package io.github.aneo21.szuflada.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.core.net.toUri
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.aneo21.szuflada.data.TrackDao
+import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.TrackEntity
+import io.github.aneo21.szuflada.playback.PlaybackConnection
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    trackDao: TrackDao,
+    private val repository: LibraryRepository,
+    private val playbackConnection: PlaybackConnection,
 ) : ViewModel() {
-    val trackCount: StateFlow<Int> = trackDao.observeCount()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val query = MutableStateFlow("")
+
+    val tracks: StateFlow<List<TrackEntity>> = query
+        .flatMapLatest { repository.search(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun onQueryChange(value: String) {
+        query.value = value
+    }
+
+    fun refresh() {
+        viewModelScope.launch { repository.refreshLocal() }
+    }
+
+    /** Queues the tracks currently shown and starts playing from [index]. */
+    fun play(index: Int) {
+        val controller = playbackConnection.controller.value ?: return
+        controller.setMediaItems(tracks.value.map { it.toMediaItem() }, index, 0)
+        controller.prepare()
+        controller.play()
+    }
 }
+
+private fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
+    .setMediaId(id.toString())
+    .setUri(sourceId.toUri())
+    .setMediaMetadata(
+        MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            .build(),
+    )
+    .build()

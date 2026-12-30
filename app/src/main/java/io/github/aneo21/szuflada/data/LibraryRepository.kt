@@ -1,0 +1,56 @@
+/*
+ * Szuflada - an MP3 player for local files and OneDrive.
+ * Copyright (C) 2026 aneo21
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.aneo21.szuflada.data
+
+import androidx.room.withTransaction
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+
+/** Escapes LIKE wildcards in [query] and wraps it as a "contains" pattern (escape char `\`). */
+fun likePattern(query: String): String {
+    val escaped = query.trim()
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    return "%$escaped%"
+}
+
+@Singleton
+class LibraryRepository @Inject constructor(
+    private val database: SzufladaDatabase,
+    private val trackDao: TrackDao,
+    private val localSource: LocalSource,
+) {
+    fun search(query: String): Flow<List<TrackEntity>> = trackDao.search(likePattern(query))
+
+    suspend fun refreshLocal() = refresh(localSource)
+
+    /** Replaces the stored tracks of [source] with a fresh scan, keeping ids of unchanged tracks. */
+    private suspend fun refresh(source: MusicSource) {
+        val scanned = source.loadTracks()
+        database.withTransaction {
+            val existing = trackDao.keysFor(source.type).associate { it.sourceId to it.id }
+            trackDao.upsert(scanned.map { it.copy(id = existing[it.sourceId] ?: 0) })
+            val current = scanned.mapTo(HashSet()) { it.sourceId }
+            existing.filterKeys { it !in current }.values
+                .chunked(500)
+                .forEach { trackDao.deleteByIds(it) }
+        }
+    }
+}

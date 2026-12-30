@@ -18,19 +18,30 @@
 package io.github.aneo21.szuflada.data
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+
+data class TrackKey(val id: Long, val sourceId: String)
 
 @Dao
 interface TrackDao {
-    @Query("SELECT * FROM tracks ORDER BY title COLLATE NOCASE")
-    fun observeAll(): Flow<List<TrackEntity>>
+    /** [pattern] is a LIKE pattern, see [escapeLike]. Empty pattern (`%%`) returns everything. */
+    @Query(
+        """
+        SELECT * FROM tracks
+        WHERE title LIKE :pattern ESCAPE '\' OR artist LIKE :pattern ESCAPE '\' OR album LIKE :pattern ESCAPE '\'
+        ORDER BY title COLLATE NOCASE
+        """,
+    )
+    fun search(pattern: String): Flow<List<TrackEntity>>
 
-    @Query("SELECT COUNT(*) FROM tracks")
-    fun observeCount(): Flow<Int>
+    @Query("SELECT id, sourceId FROM tracks WHERE sourceType = :type")
+    suspend fun keysFor(type: SourceType): List<TrackKey>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(tracks: List<TrackEntity>)
+
+    @Query("DELETE FROM tracks WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }

@@ -3,10 +3,8 @@
     <string name="nav_library">Biblioteka</string>
     <string name="nav_now_playing">Odtwarzanie</string>
     <string name="nav_settings">Ustawienia</string>
-    <plurals name="library_track_count">
-        <item quantity="one">%d utwór</item>
-        <item quantity="few">%d utwory</item>
-        <item quantity="many">%d utworów</item>
-        <item quantity="other">%d utworu</item>
-    </plurals>
+    <string name="library_permission_message">Zezwól na dostęp do muzyki, aby zbudować bibliotekę.</string>
+    <string name="library_grant_permission">Zezwól na dostęp</string>
+    <string name="library_search">Szukaj po tytule, wykonawcy lub albumie</string>
+    <string name="library_empty">Nie znaleziono utworów.</string>
 </resources>

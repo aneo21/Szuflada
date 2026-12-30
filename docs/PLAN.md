@@ -41,7 +41,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 3 | Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie | Zrobiony |
 | – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
 | 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Zrobiony (logowanie, przeglądarka folderów, strumieniowanie z odświeżaniem linku). Do zrobienia: indeks całego dysku do wyszukiwania i albumów, okładki z OneDrive, komunikaty o wygasłym logowaniu |
-| 5 | Offline z OneDrive i własny tryb samochodowy | Do zrobienia |
+| 5 | Offline z OneDrive i własny tryb samochodowy | W toku: offline (pobieranie przez Media3 DownloadManager, odtwarzanie z pamięci podręcznej przed siecią) |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Do zrobienia |
 | 7 | Android Auto | Do zrobienia |
 | 8 | Publikacja w Google Play | Do zrobienia |
@@ -124,6 +124,13 @@ OneDrive:
 
 MP3 i treści:
 - Format MP3 jest wolny od patentów (wygasły). Odtwarzamy tylko pliki użytkownika, bez pobierania ani dystrybucji cudzych treści.
+
+Koszty OneDrive i Azure (stan wg dokumentacji i odpowiedzi Microsoftu, do ponownego sprawdzenia przed publikacją):
+- Wywołania Microsoft Graph do plików (lista, metadane, link do pobrania) są darmowe. Płatne są tylko wybrane interfejsy z listy "metered APIs".
+- Rejestracja aplikacji w Entra ID jest darmowa i działa po okresie próbnym Azure, dopóki katalog jest aktywny.
+- Ryzyko: katalog założony z darmowego konta Azure bez płatnego zakupu może zostać zawieszony lub usunięty. Wtedy znika rejestracja i trzeba zmienić identyfikator klienta w aplikacji. Zalogować się do portalu co jakiś czas i przeczytać warunki przed publikacją.
+- Użytkownicy płacą tylko za własny plan OneDrive. Limity zapytań (throttling) są ograniczeniem, nie opłatą.
+- Przed Google Play sprawdzić, czy wymagana jest weryfikacja wydawcy w Entra dla kont osobistych.
 
 Google Play:
 - Polityka prywatności (wymagana, zwłaszcza przy logowaniu do konta Microsoft).

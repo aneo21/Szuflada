@@ -17,22 +17,43 @@
  */
 package io.github.aneo21.szuflada
 
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.ui.theme.SzufladaTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var playbackConnection: PlaybackConnection
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         setContent {
             SzufladaTheme {
                 SzufladaApp()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        playbackConnection.connect()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) playbackConnection.disconnect()
+        super.onDestroy()
     }
 }

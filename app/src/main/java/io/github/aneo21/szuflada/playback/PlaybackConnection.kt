@@ -1,0 +1,58 @@
+/*
+ * Szuflada - an MP3 player for local files and OneDrive.
+ * Copyright (C) 2026 aneo21
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.aneo21.szuflada.playback
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Connects the UI to [PlaybackService] and exposes the resulting [MediaController]. */
+@Singleton
+class PlaybackConnection @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private var future: ListenableFuture<MediaController>? = null
+    private val _controller = MutableStateFlow<MediaController?>(null)
+    val controller: StateFlow<MediaController?> = _controller.asStateFlow()
+
+    fun connect() {
+        if (future != null) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val pending = MediaController.Builder(context, token).buildAsync()
+        future = pending
+        pending.addListener(
+            { _controller.value = runCatching { pending.get() }.getOrNull() },
+            ContextCompat.getMainExecutor(context),
+        )
+    }
+
+    fun disconnect() {
+        future?.let(MediaController::releaseFuture)
+        future = null
+        _controller.value = null
+    }
+}

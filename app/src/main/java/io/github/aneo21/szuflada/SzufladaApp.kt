@@ -19,6 +19,8 @@ package io.github.aneo21.szuflada
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -33,24 +35,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import io.github.aneo21.szuflada.ui.PlaceholderScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.aneo21.szuflada.ui.nowplaying.MiniPlayer
 import io.github.aneo21.szuflada.ui.nowplaying.NowPlayingScreen
+import io.github.aneo21.szuflada.ui.nowplaying.NowPlayingViewModel
 
 enum class AppDestination(
     @StringRes val label: Int,
     @DrawableRes val icon: Int,
 ) {
-    LIBRARY(R.string.nav_library, R.drawable.ic_home),
-    NOW_PLAYING(R.string.nav_now_playing, R.drawable.ic_favorite),
-    SETTINGS(R.string.nav_settings, R.drawable.ic_account_box),
+    LIBRARY(R.string.nav_library, R.drawable.ic_library_music),
+    NOW_PLAYING(R.string.nav_now_playing, R.drawable.ic_play_circle),
+    SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
-@PreviewScreenSizes
 @Composable
 fun SzufladaApp() {
     var current by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
+    val nowPlayingViewModel: NowPlayingViewModel = hiltViewModel()
+    val playing by nowPlayingViewModel.state.collectAsStateWithLifecycle()
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -70,12 +76,22 @@ fun SzufladaApp() {
         },
     ) {
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            val contentModifier = Modifier.padding(innerPadding)
-            when (current) {
-                AppDestination.LIBRARY -> LibraryScreen(contentModifier)
-                AppDestination.NOW_PLAYING -> NowPlayingScreen(contentModifier)
-                AppDestination.SETTINGS ->
-                    PlaceholderScreen(stringResource(R.string.nav_settings), contentModifier)
+            Column(modifier = Modifier.padding(innerPadding)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    when (current) {
+                        AppDestination.LIBRARY -> LibraryScreen()
+                        AppDestination.NOW_PLAYING -> NowPlayingScreen()
+                        AppDestination.SETTINGS ->
+                            PlaceholderScreen(stringResource(R.string.nav_settings))
+                    }
+                }
+                if (playing.hasMedia && current != AppDestination.NOW_PLAYING) {
+                    MiniPlayer(
+                        state = playing,
+                        onTogglePlayPause = nowPlayingViewModel::togglePlayPause,
+                        onOpen = { current = AppDestination.NOW_PLAYING },
+                    )
+                }
             }
         }
     }

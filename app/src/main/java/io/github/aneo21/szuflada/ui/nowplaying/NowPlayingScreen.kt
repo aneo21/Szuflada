@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -152,29 +153,33 @@ private fun TrackInfo(state: NowPlayingState) {
     }
 }
 
+@Composable
+private fun subtleOutline() = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
 /** Play/pause in the middle and largest, previous and next smaller on its sides. */
 @Composable
 private fun TransportControls(isPlaying: Boolean, viewModel: NowPlayingViewModel) {
+    val outline = subtleOutline()
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
-        IconButton(onClick = viewModel::skipToPrevious, modifier = Modifier.size(64.dp)) {
+        OutlinedIconButton(onClick = viewModel::skipToPrevious, border = outline, modifier = Modifier.size(64.dp)) {
             Icon(
                 painterResource(R.drawable.ic_skip_previous),
                 stringResource(R.string.player_previous),
                 modifier = Modifier.size(36.dp),
             )
         }
-        IconButton(onClick = viewModel::togglePlayPause, modifier = Modifier.size(96.dp)) {
+        OutlinedIconButton(onClick = viewModel::togglePlayPause, border = outline, modifier = Modifier.size(96.dp)) {
             Icon(
                 painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                 stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
                 modifier = Modifier.size(72.dp),
             )
         }
-        IconButton(onClick = viewModel::skipToNext, modifier = Modifier.size(64.dp)) {
+        OutlinedIconButton(onClick = viewModel::skipToNext, border = outline, modifier = Modifier.size(64.dp)) {
             Icon(
                 painterResource(R.drawable.ic_skip_next),
                 stringResource(R.string.player_next),
@@ -187,7 +192,7 @@ private fun TransportControls(isPlaying: Boolean, viewModel: NowPlayingViewModel
 /** Small shuffle and repeat toggles with a subtle outline, shown under the transport controls. */
 @Composable
 private fun ModeButtons(queue: QueueState, viewModel: NowPlayingViewModel) {
-    val outline = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    val outline = subtleOutline()
     val colors = IconButtonDefaults.outlinedIconToggleButtonColors(
         checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
         checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,

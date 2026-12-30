@@ -19,13 +19,11 @@ package io.github.aneo21.szuflada.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.core.net.toUri
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.LibraryRepository
 import io.github.aneo21.szuflada.data.TrackEntity
 import io.github.aneo21.szuflada.playback.PlaybackConnection
+import io.github.aneo21.szuflada.playback.toMediaItem
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,15 +62,3 @@ class LibraryViewModel @Inject constructor(
         controller.play()
     }
 }
-
-private fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
-    .setMediaId(id.toString())
-    .setUri(sourceId.toUri())
-    .setMediaMetadata(
-        MediaMetadata.Builder()
-            .setTitle(title)
-            .setArtist(artist)
-            .setAlbumTitle(album)
-            .build(),
-    )
-    .build()

@@ -36,6 +36,9 @@ interface TrackDao {
     )
     fun search(pattern: String): Flow<List<TrackEntity>>
 
+    @Query("SELECT * FROM tracks WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<TrackEntity>
+
     @Query("SELECT id, sourceId FROM tracks WHERE sourceType = :type")
     suspend fun keysFor(type: SourceType): List<TrackKey>
 

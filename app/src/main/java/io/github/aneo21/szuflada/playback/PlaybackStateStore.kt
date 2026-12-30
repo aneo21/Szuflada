@@ -1,0 +1,69 @@
+/*
+ * Szuflada - an MP3 player for local files and OneDrive.
+ * Copyright (C) 2026 aneo21
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.aneo21.szuflada.playback
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+
+data class SavedQueue(
+    val trackIds: List<Long>,
+    val index: Int,
+    val positionMs: Long,
+)
+
+fun encodeIds(ids: List<Long>): String = ids.joinToString(",")
+
+fun decodeIds(value: String): List<Long> =
+    value.split(',').mapNotNull { it.trim().toLongOrNull() }
+
+private val Context.playbackDataStore by preferencesDataStore(name = "playback_state")
+
+/** Remembers the queue, current track and position across app and service restarts. */
+@Singleton
+class PlaybackStateStore @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    suspend fun save(queue: SavedQueue) {
+        context.playbackDataStore.edit {
+            it[QUEUE] = encodeIds(queue.trackIds)
+            it[INDEX] = queue.index
+            it[POSITION] = queue.positionMs
+        }
+    }
+
+    suspend fun load(): SavedQueue? {
+        val prefs = context.playbackDataStore.data.first()
+        val ids = decodeIds(prefs[QUEUE].orEmpty())
+        if (ids.isEmpty()) return null
+        return SavedQueue(ids, prefs[INDEX] ?: 0, prefs[POSITION] ?: 0)
+    }
+
+    private companion object {
+        val QUEUE = stringPreferencesKey("queue")
+        val INDEX = intPreferencesKey("index")
+        val POSITION = longPreferencesKey("position_ms")
+    }
+}

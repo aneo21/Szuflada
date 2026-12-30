@@ -74,7 +74,9 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        session = MediaLibrarySession.Builder(this, player, SessionCallback()).build()
+        session = MediaLibrarySession.Builder(this, player, SessionCallback())
+            .setBitmapLoader(SzufladaBitmapLoader(this))
+            .build()
 
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {

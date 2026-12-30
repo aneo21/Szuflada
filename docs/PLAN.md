@@ -29,6 +29,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | Buy Me a Coffee | Link tylko na stronie projektu. Nic w aplikacji, nic nie jest odblokowywane. |
 | Dostęp do OneDrive | Microsoft Graph + MSAL. Własny offline. SAF jako opcjonalne źródło ogólne, dodane później. |
 | Zmiana kolejności w kolejce | Biblioteka Reorderable (Apache 2.0). |
+| Okładki | Prostokątna okładka jak papierowa, bez animacji. Tło odtwarzacza to gradient z dominującego koloru okładki (Palette, Apache 2.0). Domyślnie włączone, wyłączane w Ustawieniach. |
 
 ## Stan etapów
 
@@ -55,12 +56,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 
 ## Pomysły i drobne zadania
 
-- **Okładki jako płyta winylowa.** Pomysł: okładka albumu w okrągłym kadrze w stylu płyty adapterowej jako tło ekranu Odtwarzanie. Do ustalenia przed realizacją:
-  - źródło okładek: tag w pliku (`MediaMetadataRetriever`), miniatury z `MediaStore`, dla OneDrive miniatury z Graph; zastępnik, gdy okładki nie ma,
-  - czy płyta obraca się podczas odtwarzania (koszt baterii, opcja "ogranicz animacje" w ustawieniach systemu),
-  - grafika rowków i etykiety musi być własna lub na otwartej licencji, zgodnej z GPLv3,
-  - wygląd na małym ekranie i przy rozwiniętej kolejce.
-  Okładki dotyczą też miniodtwarzacza i powiadomienia.
+- **Okładki: zrobione dla plików lokalnych.** Okładka z `MediaStore` (miniatura systemowa), kolor dominujący z Palette, przełącznik w Ustawieniach. Okładka trafia też do powiadomienia i ekranu blokady (niezależnie od przełącznika). Do zrobienia: okładki z OneDrive (miniatury Graph), okładka w miniodtwarzaczu, własna ikona zastępcza.
 - Ikona aplikacji (obecnie z szablonu).
 - Ekran Ustawienia (obecnie pusty).
 - Albumy są grupowane tylko po nazwie, więc dwa albumy o tej samej nazwie łączą się w jeden.
@@ -87,6 +83,7 @@ Pliki offline z aplikacji OneDrive leżą w jej prywatnym katalogu, więc nie mo
 
 ### Kroki rejestracji w Azure (do zrobienia przez właściciela konta)
 
+1. (Skrót podpisu debug, SHA-1 `FD:5F:31:03:26:64:B5:CF:CF:32:24:F1:1D:26:53:56:DE:02:38:4E`, w base64: `/V8xAyZktc/PMiTxHSZTVt4COE4=`. Zależy od klucza debug na danym komputerze. Dla wydania w Play trzeba osobnego skrótu, patrz niżej.)
 1. Portal Azure → Microsoft Entra ID → Rejestracje aplikacji → Nowa rejestracja.
 2. Typ kont: tylko osobiste konta Microsoft.
 3. Platforma: Android, pakiet `io.github.aneo21.szuflada` i skrót podpisu (osobny dla debug i release).

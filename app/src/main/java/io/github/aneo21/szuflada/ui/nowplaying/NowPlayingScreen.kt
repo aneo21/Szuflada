@@ -18,6 +18,13 @@
 package io.github.aneo21.szuflada.ui.nowplaying
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,6 +77,8 @@ fun NowPlayingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     var queueExpanded by rememberSaveable { mutableStateOf(false) }
+    val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
+    val artwork by viewModel.artwork.collectAsStateWithLifecycle()
 
     if (!state.hasMedia) {
         Column(
@@ -90,6 +99,9 @@ fun NowPlayingScreen(
             verticalArrangement = if (queueExpanded) Arrangement.Top else Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (showCovers && !queueExpanded) {
+                Cover(artwork, modifier = Modifier.padding(bottom = 24.dp))
+            }
             TrackInfo(state)
             PositionBar(
                 positionMs = state.positionMs,
@@ -127,6 +139,35 @@ fun NowPlayingScreen(
 
         if (queueExpanded) {
             QueueList(queue, viewModel, Modifier.weight(1f))
+        }
+    }
+}
+
+/** A rectangular cover, like a paper sleeve. Static: no animation. */
+@Composable
+private fun Cover(artwork: Artwork?, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier.fillMaxWidth(0.7f).widthIn(max = 280.dp).aspectRatio(1f),
+    ) {
+        if (artwork != null) {
+            Image(
+                bitmap = artwork.bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.cover_description),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    painterResource(R.drawable.ic_library_music),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(64.dp),
+                )
+            }
         }
     }
 }

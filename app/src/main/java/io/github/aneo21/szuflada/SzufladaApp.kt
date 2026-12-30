@@ -19,11 +19,14 @@ package io.github.aneo21.szuflada
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -33,15 +36,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import io.github.aneo21.szuflada.ui.PlaceholderScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.ui.nowplaying.MiniPlayer
 import io.github.aneo21.szuflada.ui.nowplaying.NowPlayingScreen
 import io.github.aneo21.szuflada.ui.nowplaying.NowPlayingViewModel
+import io.github.aneo21.szuflada.ui.settings.SettingsScreen
 
 enum class AppDestination(
     @StringRes val label: Int,
@@ -52,11 +58,26 @@ enum class AppDestination(
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
+/** How much of the cover colour is mixed into the background. Low enough to keep text readable. */
+private const val TINT_STRENGTH = 0.4f
+
 @Composable
 fun SzufladaApp() {
     var current by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
     val nowPlayingViewModel: NowPlayingViewModel = hiltViewModel()
     val playing by nowPlayingViewModel.state.collectAsStateWithLifecycle()
+    val artwork by nowPlayingViewModel.artwork.collectAsStateWithLifecycle()
+
+    val surface = MaterialTheme.colorScheme.surface
+    val dominant = artwork?.dominantColor
+    val tint by animateColorAsState(
+        targetValue = if (current == AppDestination.NOW_PLAYING && dominant != null) {
+            lerp(surface, Color(dominant), TINT_STRENGTH)
+        } else {
+            surface
+        },
+        label = "background tint",
+    )
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -75,22 +96,27 @@ fun SzufladaApp() {
             }
         },
     ) {
-        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            Column(modifier = Modifier.padding(innerPadding)) {
-                Box(modifier = Modifier.weight(1f)) {
-                    when (current) {
-                        AppDestination.LIBRARY -> LibraryScreen()
-                        AppDestination.NOW_PLAYING -> NowPlayingScreen()
-                        AppDestination.SETTINGS ->
-                            PlaceholderScreen(stringResource(R.string.nav_settings))
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(tint, surface))),
+        ) {
+            Scaffold(modifier = Modifier.fillMaxSize(), containerColor = Color.Transparent) { innerPadding ->
+                Column(modifier = Modifier.padding(innerPadding)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (current) {
+                            AppDestination.LIBRARY -> LibraryScreen()
+                            AppDestination.NOW_PLAYING -> NowPlayingScreen()
+                            AppDestination.SETTINGS -> SettingsScreen()
+                        }
                     }
-                }
-                if (playing.hasMedia && current != AppDestination.NOW_PLAYING) {
-                    MiniPlayer(
-                        state = playing,
-                        onTogglePlayPause = nowPlayingViewModel::togglePlayPause,
-                        onOpen = { current = AppDestination.NOW_PLAYING },
-                    )
+                    if (playing.hasMedia && current != AppDestination.NOW_PLAYING) {
+                        MiniPlayer(
+                            state = playing,
+                            onTogglePlayPause = nowPlayingViewModel::togglePlayPause,
+                            onOpen = { current = AppDestination.NOW_PLAYING },
+                        )
+                    }
                 }
             }
         }

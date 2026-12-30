@@ -21,6 +21,7 @@ import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.data.TrackEntity
 import java.util.concurrent.atomic.AtomicLong
 
@@ -40,6 +41,7 @@ fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
             .setTitle(title)
             .setArtist(artist)
             .setAlbumTitle(album)
+            .setArtworkUri(if (sourceType == SourceType.LOCAL) sourceId.toUri() else null)
             .setExtras(Bundle().apply { putLong(QUEUE_UID_KEY, nextUid.getAndIncrement()) })
             .build(),
     )

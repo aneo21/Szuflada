@@ -21,10 +21,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -34,7 +39,12 @@ import kotlinx.coroutines.flow.stateIn
 @HiltViewModel
 class NowPlayingViewModel @Inject constructor(
     private val playbackConnection: PlaybackConnection,
+    private val artworkRepository: ArtworkRepository,
+    settings: SettingsRepository,
 ) : ViewModel() {
+
+    val showCovers: StateFlow<Boolean> = settings.showCovers
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val state: StateFlow<NowPlayingState> = playbackConnection.controller
         .flatMapLatest { controller -> controller?.nowPlayingFlow() ?: flowOf(NowPlayingState()) }
@@ -43,6 +53,15 @@ class NowPlayingViewModel @Inject constructor(
     val queue: StateFlow<QueueState> = playbackConnection.controller
         .flatMapLatest { controller -> controller?.queueFlow() ?: flowOf(QueueState()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QueueState())
+
+    /** Cover of the current track, null when covers are turned off or the track has none. */
+    val artwork: StateFlow<Artwork?> = combine(
+        state.map { it.artworkUri }.distinctUntilChanged(),
+        settings.showCovers,
+    ) { uri, enabled -> uri.takeIf { enabled } }
+        .distinctUntilChanged()
+        .mapLatest { uri -> uri?.let { artworkRepository.load(it) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val controller get() = playbackConnection.controller.value
 

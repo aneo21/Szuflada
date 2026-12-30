@@ -36,4 +36,7 @@
     <string name="player_repeat_off">Repeat off</string>
     <string name="player_repeat_all">Repeat all</string>
     <string name="player_repeat_one">Repeat one</string>
+    <string name="settings_covers_title">Covers and tinted background</string>
+    <string name="settings_covers_summary">Show the album cover and tint the player background with its main colour.</string>
+    <string name="cover_description">Album cover</string>
 </resources>

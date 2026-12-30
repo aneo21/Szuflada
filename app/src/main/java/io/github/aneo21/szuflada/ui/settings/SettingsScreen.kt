@@ -17,9 +17,11 @@
  */
 package io.github.aneo21.szuflada.ui.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 
 @Composable
 fun SettingsScreen(
@@ -36,7 +39,38 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
+    val oneDrive by viewModel.oneDrive.collectAsStateWithLifecycle()
+    val oneDriveError by viewModel.oneDriveError.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+
     Column(modifier = modifier.fillMaxSize()) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_onedrive_title)) },
+            supportingContent = {
+                Text(
+                    oneDriveError
+                        ?: when (val account = oneDrive) {
+                            is OneDriveAccount.SignedIn ->
+                                stringResource(R.string.settings_onedrive_signed_in, account.username)
+                            OneDriveAccount.SignedOut -> stringResource(R.string.settings_onedrive_signed_out)
+                            OneDriveAccount.Unknown -> stringResource(R.string.settings_onedrive_loading)
+                        },
+                )
+            },
+            trailingContent = {
+                when (oneDrive) {
+                    is OneDriveAccount.SignedIn -> OutlinedButton(onClick = viewModel::signOutOneDrive) {
+                        Text(stringResource(R.string.settings_onedrive_sign_out))
+                    }
+                    OneDriveAccount.SignedOut -> OutlinedButton(
+                        onClick = { activity?.let(viewModel::signInOneDrive) },
+                    ) {
+                        Text(stringResource(R.string.settings_onedrive_sign_in))
+                    }
+                    OneDriveAccount.Unknown -> Unit
+                }
+            },
+        )
         ListItem(
             headlineContent = { Text(stringResource(R.string.settings_covers_title)) },
             supportingContent = { Text(stringResource(R.string.settings_covers_summary)) },

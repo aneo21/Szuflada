@@ -27,6 +27,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | Licencja kodu | GPLv3 (plik `LICENSE` w repozytorium). |
 | Tożsamość w gicie | Autor `aneo21` z adresem noreply GitHuba. |
 | Buy Me a Coffee | Link tylko na stronie projektu. Nic w aplikacji, nic nie jest odblokowywane. |
+| Rejestracja w Azure | Aplikacja `Szuflada`, client ID `b937e69d-9381-4d42-892c-8c0078ee52cc`, adres przekierowania `msauth://io.github.aneo21.szuflada/%2FV8xAyZktc%2FPMiTxHSZTVt4COE4%3D` (debug). Do wydania w Play potrzebny drugi adres z innym skrótem. Konfiguracja: `app/src/main/res/raw/msal_config.json`, skrót podpisu w `app/build.gradle.kts` (placeholder `msalSignatureHash`). |
 | Dostęp do OneDrive | Microsoft Graph + MSAL. Własny offline. SAF jako opcjonalne źródło ogólne, dodane później. |
 | Zmiana kolejności w kolejce | Biblioteka Reorderable (Apache 2.0). |
 | Okładki | Prostokątna okładka jak papierowa, bez animacji. Tło odtwarzacza to gradient z dominującego koloru okładki (Palette, Apache 2.0). Domyślnie włączone, wyłączane w Ustawieniach. |
@@ -39,7 +40,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 2 | Odtwarzacz i usługa w tle, powiadomienie, zapis kolejki i pozycji | Zrobiony |
 | 3 | Biblioteka lokalna: utwory, albumy, wykonawcy, wyszukiwanie | Zrobiony |
 | – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
-| 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Do zrobienia |
+| 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | W toku: logowanie MSAL w Ustawieniach gotowe do sprawdzenia, reszta do zrobienia |
 | 5 | Offline z OneDrive i własny tryb samochodowy | Do zrobienia |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Do zrobienia |
 | 7 | Android Auto | Do zrobienia |

@@ -17,11 +17,15 @@
  */
 package io.github.aneo21.szuflada.ui.settings
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.SettingsRepository
+import io.github.aneo21.szuflada.onedrive.OneDriveAccount
+import io.github.aneo21.szuflada.onedrive.OneDriveAuth
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -30,12 +34,43 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
+    private val oneDriveAuth: OneDriveAuth,
 ) : ViewModel() {
 
     val showCovers: StateFlow<Boolean> = settings.showCovers
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val oneDrive: StateFlow<OneDriveAccount> = oneDriveAuth.account
+
+    /** Text of the last sign-in failure, null when there is none. */
+    val oneDriveError = MutableStateFlow<String?>(null)
+
+    init {
+        viewModelScope.launch {
+            runCatching { oneDriveAuth.initialize() }
+                .onFailure { oneDriveError.value = it.message }
+        }
+    }
+
     fun setShowCovers(enabled: Boolean) {
         viewModelScope.launch { settings.setShowCovers(enabled) }
+    }
+
+    fun signInOneDrive(activity: Activity) {
+        oneDriveError.value = null
+        viewModelScope.launch {
+            runCatching { oneDriveAuth.signIn(activity) }
+                .onFailure {
+                    if (it !is OneDriveAuth.SignInCancelled) oneDriveError.value = it.message ?: it.toString()
+                }
+        }
+    }
+
+    fun signOutOneDrive() {
+        oneDriveError.value = null
+        viewModelScope.launch {
+            runCatching { oneDriveAuth.signOut() }
+                .onFailure { oneDriveError.value = it.message ?: it.toString() }
+        }
     }
 }

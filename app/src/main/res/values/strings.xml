@@ -39,4 +39,10 @@
     <string name="settings_covers_title">Covers and tinted background</string>
     <string name="settings_covers_summary">Show the album cover and tint the player background with its main colour.</string>
     <string name="cover_description">Album cover</string>
+    <string name="settings_onedrive_title">OneDrive</string>
+    <string name="settings_onedrive_signed_out">Not signed in</string>
+    <string name="settings_onedrive_loading">Checking…</string>
+    <string name="settings_onedrive_signed_in">Signed in as %1$s</string>
+    <string name="settings_onedrive_sign_in">Sign in</string>
+    <string name="settings_onedrive_sign_out">Sign out</string>
 </resources>

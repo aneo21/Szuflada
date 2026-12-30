@@ -15,6 +15,7 @@ media3 = "1.11.2"
 datastore = "1.2.1"
 reorderable = "3.0.0"
 palette = "1.1.0"
+msal = "8.7.1"
 room = "2.8.5"
 
 [libraries]
@@ -49,6 +50,8 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 
 androidx-palette = { group = "androidx.palette", name = "palette", version.ref = "palette" }
+
+microsoft-msal = { group = "com.microsoft.identity.client", name = "msal", version.ref = "msal" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

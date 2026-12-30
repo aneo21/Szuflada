@@ -41,4 +41,10 @@
     <string name="settings_covers_title">Okładki i kolorowe tło</string>
     <string name="settings_covers_summary">Pokazuj okładkę albumu i koloruj tło odtwarzacza jej głównym kolorem.</string>
     <string name="cover_description">Okładka albumu</string>
+    <string name="settings_onedrive_title">OneDrive</string>
+    <string name="settings_onedrive_signed_out">Niezalogowano</string>
+    <string name="settings_onedrive_loading">Sprawdzanie…</string>
+    <string name="settings_onedrive_signed_in">Zalogowano jako %1$s</string>
+    <string name="settings_onedrive_sign_in">Zaloguj</string>
+    <string name="settings_onedrive_sign_out">Wyloguj</string>
 </resources>

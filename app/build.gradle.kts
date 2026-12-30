@@ -22,7 +22,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // SHA-1 of the debug keystore as base64, see docs/PLAN.md.
+            manifestPlaceholders["msalSignatureHash"] = "/V8xAyZktc/PMiTxHSZTVt4COE4="
+        }
         release {
+            // Fill in with the hash of the release signing key before publishing.
+            manifestPlaceholders["msalSignatureHash"] = "RELEASE_SIGNATURE_HASH_NOT_SET"
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -54,6 +60,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.reorderable)
     implementation(libs.androidx.palette)
+    implementation(libs.microsoft.msal)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

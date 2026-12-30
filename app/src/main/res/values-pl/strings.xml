@@ -53,4 +53,17 @@
     <string name="onedrive_empty">Brak folderów i plików audio.</string>
     <string name="onedrive_retry">Spróbuj ponownie</string>
     <string name="onedrive_up">Folder wyżej</string>
+    <string name="download_channel_name">Pobieranie offline</string>
+    <string name="onedrive_download">Pobierz do słuchania offline</string>
+    <string name="onedrive_download_here">Pobierz pliki audio z tego folderu</string>
+    <string name="onedrive_download_folder">Pobierz pliki audio z tego folderu</string>
+    <string name="offline_downloaded">Pobrano</string>
+    <string name="offline_remove">Usuń pobrany plik</string>
+    <string name="settings_offline_title">Pobrane z OneDrive</string>
+    <string name="settings_offline_summary">Zajęte miejsce: %1$s</string>
+    <string name="settings_offline_remove_all">Usuń wszystkie</string>
+    <string name="settings_offline_remove_title">Usunąć wszystkie pobrane pliki?</string>
+    <string name="settings_offline_remove_text">Pliki zostają w OneDrive. Możesz pobrać je ponownie.</string>
+    <string name="settings_offline_remove_confirm">Usuń</string>
+    <string name="settings_offline_remove_cancel">Anuluj</string>
 </resources>

@@ -51,4 +51,17 @@
     <string name="onedrive_empty">No folders or audio files here.</string>
     <string name="onedrive_retry">Try again</string>
     <string name="onedrive_up">Up one folder</string>
+    <string name="download_channel_name">Offline downloads</string>
+    <string name="onedrive_download">Download for offline listening</string>
+    <string name="onedrive_download_here">Download audio files in this folder</string>
+    <string name="onedrive_download_folder">Download audio files in this folder</string>
+    <string name="offline_downloaded">Downloaded</string>
+    <string name="offline_remove">Remove download</string>
+    <string name="settings_offline_title">OneDrive downloads</string>
+    <string name="settings_offline_summary">Space used: %1$s</string>
+    <string name="settings_offline_remove_all">Remove all</string>
+    <string name="settings_offline_remove_title">Remove all downloads?</string>
+    <string name="settings_offline_remove_text">The files stay in OneDrive. You can download them again.</string>
+    <string name="settings_offline_remove_confirm">Remove</string>
+    <string name="settings_offline_remove_cancel">Cancel</string>
 </resources>

@@ -17,16 +17,24 @@
  */
 package io.github.aneo21.szuflada.ui.settings
 
+import android.text.format.Formatter
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +50,31 @@ fun SettingsScreen(
     val oneDrive by viewModel.oneDrive.collectAsStateWithLifecycle()
     val oneDriveError by viewModel.oneDriveError.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val context = LocalContext.current
+    val offlineBytes by viewModel.offlineBytes.collectAsStateWithLifecycle()
+    var confirmRemoval by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { viewModel.refreshOfflineBytes() }
+
+    if (confirmRemoval) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text(stringResource(R.string.settings_offline_remove_title)) },
+            text = { Text(stringResource(R.string.settings_offline_remove_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        viewModel.removeAllOffline()
+                    },
+                ) { Text(stringResource(R.string.settings_offline_remove_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) {
+                    Text(stringResource(R.string.settings_offline_remove_cancel))
+                }
+            },
+        )
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         ListItem(
@@ -68,6 +101,17 @@ fun SettingsScreen(
                         Text(stringResource(R.string.settings_onedrive_sign_in))
                     }
                     OneDriveAccount.Unknown -> Unit
+                }
+            },
+        )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_offline_title)) },
+            supportingContent = {
+                Text(stringResource(R.string.settings_offline_summary, Formatter.formatFileSize(context, offlineBytes)))
+            },
+            trailingContent = {
+                OutlinedButton(onClick = { confirmRemoval = true }, enabled = offlineBytes > 0) {
+                    Text(stringResource(R.string.settings_offline_remove_all))
                 }
             },
         )

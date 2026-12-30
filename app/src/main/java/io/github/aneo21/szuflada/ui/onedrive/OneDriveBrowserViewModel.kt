@@ -25,6 +25,8 @@ import io.github.aneo21.szuflada.onedrive.DriveItem
 import io.github.aneo21.szuflada.onedrive.GraphClient
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 import io.github.aneo21.szuflada.onedrive.OneDriveAuth
+import io.github.aneo21.szuflada.offline.OfflineRepository
+import io.github.aneo21.szuflada.offline.OfflineState
 import io.github.aneo21.szuflada.onedrive.toTrack
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.playback.toMediaItem
@@ -53,7 +55,10 @@ class OneDriveBrowserViewModel @Inject constructor(
     private val graph: GraphClient,
     private val repository: LibraryRepository,
     private val playbackConnection: PlaybackConnection,
+    private val offlineRepository: OfflineRepository,
 ) : ViewModel() {
+
+    val offline: StateFlow<Map<String, OfflineState>> = offlineRepository.states
 
     val account: StateFlow<OneDriveAccount> = auth.account
 
@@ -108,6 +113,36 @@ class OneDriveBrowserViewModel @Inject constructor(
             controller.play()
         }
     }
+
+    fun download(item: DriveItem) {
+        viewModelScope.launch {
+            offlineRepository.download(repository.saveTracks(listOf(item.toTrack())))
+        }
+    }
+
+    /** Downloads every audio file in the folder that is open now. */
+    fun downloadHere() {
+        val audio = _state.value.items.filter { it.isAudio }
+        viewModelScope.launch {
+            offlineRepository.download(repository.saveTracks(audio.map { it.toTrack() }))
+        }
+    }
+
+    /** Downloads the audio files directly inside [folder]. */
+    fun downloadFolder(folder: DriveItem) {
+        viewModelScope.launch {
+            try {
+                val audio = graph.listChildren(folder.id).filter { it.isAudio }
+                offlineRepository.download(repository.saveTracks(audio.map { it.toTrack() }))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fail(e)
+            }
+        }
+    }
+
+    fun removeOffline(item: DriveItem) = offlineRepository.remove(item.id)
 
     private fun load(folderId: String?) {
         loadJob?.cancel()

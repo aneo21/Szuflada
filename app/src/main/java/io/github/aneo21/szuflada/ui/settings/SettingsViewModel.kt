@@ -22,9 +22,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.SettingsRepository
+import io.github.aneo21.szuflada.offline.OfflineRepository
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 import io.github.aneo21.szuflada.onedrive.OneDriveAuth
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +37,11 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val oneDriveAuth: OneDriveAuth,
+    private val offlineRepository: OfflineRepository,
 ) : ViewModel() {
+
+    /** Disk space used by downloaded OneDrive files, in bytes. */
+    val offlineBytes = MutableStateFlow(0L)
 
     val showCovers: StateFlow<Boolean> = settings.showCovers
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -49,6 +55,19 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { oneDriveAuth.initialize() }
                 .onFailure { oneDriveError.value = it.message }
+        }
+    }
+
+    fun refreshOfflineBytes() {
+        offlineBytes.value = offlineRepository.usedBytes()
+    }
+
+    fun removeAllOffline() {
+        offlineRepository.removeAll()
+        viewModelScope.launch {
+            // Removal runs in the download service. Check the size again once it had time to finish.
+            delay(1_500)
+            refreshOfflineBytes()
         }
     }
 

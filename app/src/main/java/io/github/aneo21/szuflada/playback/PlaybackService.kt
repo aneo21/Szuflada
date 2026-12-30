@@ -23,8 +23,9 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.cache.Cache
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
@@ -34,9 +35,10 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aneo21.szuflada.data.TrackDao
-import io.github.aneo21.szuflada.onedrive.GraphClient
-import io.github.aneo21.szuflada.onedrive.OneDriveDataSourceResolver
+import io.github.aneo21.szuflada.offline.DOWNLOAD_CACHE
+import io.github.aneo21.szuflada.offline.UPSTREAM
 import javax.inject.Inject
+import javax.inject.Named
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,7 +61,8 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var store: PlaybackStateStore
     @Inject lateinit var trackDao: TrackDao
-    @Inject lateinit var graph: GraphClient
+    @Inject @Named(DOWNLOAD_CACHE) lateinit var downloadCache: Cache
+    @Inject @Named(UPSTREAM) lateinit var upstream: DataSource.Factory
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaLibrarySession? = null
@@ -69,10 +72,12 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        val dataSources = ResolvingDataSource.Factory(
-            DefaultDataSource.Factory(this),
-            OneDriveDataSourceResolver(graph),
-        )
+        // Read-only: streamed audio is not stored, only explicit downloads are in this cache.
+        val dataSources = CacheDataSource.Factory()
+            .setCache(downloadCache)
+            .setUpstreamDataSourceFactory(upstream)
+            .setCacheWriteDataSinkFactory(null)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
             .setAudioAttributes(

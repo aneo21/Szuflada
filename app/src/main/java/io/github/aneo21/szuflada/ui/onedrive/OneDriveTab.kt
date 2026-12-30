@@ -20,14 +20,19 @@ package io.github.aneo21.szuflada.ui.onedrive
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -44,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.offline.OfflineState
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 
 /** Folder browser for the signed-in OneDrive. Tapping a file plays it with its folder as the queue. */
@@ -54,6 +63,7 @@ fun OneDriveTab(
 ) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val offline by viewModel.offline.collectAsStateWithLifecycle()
 
     BackHandler(enabled = state.path.size > 1) { viewModel.up() }
 
@@ -86,8 +96,13 @@ fun OneDriveTab(
                 if (state.path.size > 1) current.name else stringResource(R.string.onedrive_root),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
             )
+            if (state.items.any { it.isAudio }) {
+                IconButton(onClick = viewModel::downloadHere) {
+                    Icon(painterResource(R.drawable.ic_download), stringResource(R.string.onedrive_download_here))
+                }
+            }
         }
         if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         state.error?.let { message ->
@@ -112,10 +127,72 @@ fun OneDriveTab(
                     },
                     headlineContent = { Text(if (item.isFolder) item.name else item.title ?: item.name) },
                     supportingContent = item.artist?.takeIf { !item.isFolder }?.let { artist -> { Text(artist) } },
+                    trailingContent = {
+                        if (item.isFolder) {
+                            IconButton(onClick = { viewModel.downloadFolder(item) }) {
+                                Icon(
+                                    painterResource(R.drawable.ic_download),
+                                    stringResource(R.string.onedrive_download_folder),
+                                )
+                            }
+                        } else {
+                            OfflineButton(
+                                state = offline[item.id],
+                                onDownload = { viewModel.download(item) },
+                                onRemove = { viewModel.removeOffline(item) },
+                            )
+                        }
+                    },
                     modifier = Modifier.clickable {
                         if (item.isFolder) viewModel.open(item) else viewModel.play(item)
                     },
                 )
+            }
+        }
+    }
+}
+
+/** Download button that becomes a progress ring while downloading and a check mark when done. */
+@Composable
+private fun OfflineButton(state: OfflineState?, onDownload: () -> Unit, onRemove: () -> Unit) {
+    when (state) {
+        null, OfflineState.Failed -> IconButton(onClick = onDownload) {
+            Icon(painterResource(R.drawable.ic_download), stringResource(R.string.onedrive_download))
+        }
+        OfflineState.Queued -> IconButton(onClick = onRemove) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        }
+        is OfflineState.Downloading -> IconButton(onClick = onRemove) {
+            val percent = state.percent
+            if (percent == null) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+            } else {
+                CircularProgressIndicator(
+                    progress = { percent / 100f },
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.dp,
+                )
+            }
+        }
+        OfflineState.Completed -> {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_check_circle),
+                        stringResource(R.string.offline_downloaded),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.offline_remove)) },
+                        onClick = {
+                            menu = false
+                            onRemove()
+                        },
+                    )
+                }
             }
         }
     }

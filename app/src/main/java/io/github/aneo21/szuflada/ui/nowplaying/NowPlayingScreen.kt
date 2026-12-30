@@ -17,6 +17,7 @@
  */
 package io.github.aneo21.szuflada.ui.nowplaying
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -80,81 +82,28 @@ fun NowPlayingScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        // With the queue collapsed the player takes the free space and sits in its middle;
+        // with the queue expanded it keeps its natural height at the top.
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = if (queueExpanded) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = if (queueExpanded) Arrangement.Top else Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                state.title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            TrackInfo(state)
+            PositionBar(
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                onSeek = viewModel::seekTo,
+                modifier = Modifier.padding(top = 16.dp),
             )
-            state.artist?.let {
-                Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            }
-            state.album?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-            }
-        }
-
-        PositionBar(
-            positionMs = state.positionMs,
-            durationMs = state.durationMs,
-            onSeek = viewModel::seekTo,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            IconToggleButton(checked = queue.shuffle, onCheckedChange = viewModel::setShuffle) {
-                Icon(
-                    painterResource(R.drawable.ic_shuffle),
-                    stringResource(R.string.player_shuffle),
-                    tint = if (queue.shuffle) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = viewModel::skipToPrevious, modifier = Modifier.size(56.dp)) {
-                Icon(painterResource(R.drawable.ic_skip_previous), stringResource(R.string.player_previous))
-            }
-            IconButton(onClick = viewModel::togglePlayPause, modifier = Modifier.size(72.dp)) {
-                Icon(
-                    painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
-                    modifier = Modifier.size(44.dp),
-                )
-            }
-            IconButton(onClick = viewModel::skipToNext, modifier = Modifier.size(56.dp)) {
-                Icon(painterResource(R.drawable.ic_skip_next), stringResource(R.string.player_next))
-            }
-            IconButton(onClick = viewModel::cycleRepeat) {
-                val one = queue.repeatMode == Player.REPEAT_MODE_ONE
-                val off = queue.repeatMode == Player.REPEAT_MODE_OFF
-                Icon(
-                    painterResource(if (one) R.drawable.ic_repeat_one else R.drawable.ic_repeat),
-                    stringResource(
-                        when (queue.repeatMode) {
-                            Player.REPEAT_MODE_ONE -> R.string.player_repeat_one
-                            Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
-                            else -> R.string.player_repeat_off
-                        },
-                    ),
-                    tint = if (off) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.primary,
-                )
-            }
+            TransportControls(state.isPlaying, viewModel)
+            ModeButtons(queue, viewModel)
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
                 .clickable { queueExpanded = !queueExpanded },
         ) {
             Text(
@@ -181,6 +130,109 @@ fun NowPlayingScreen(
     }
 }
 
+@Composable
+private fun TrackInfo(state: NowPlayingState) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            state.title,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        state.artist?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        }
+        state.album?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Play/pause in the middle and largest, previous and next smaller on its sides. */
+@Composable
+private fun TransportControls(isPlaying: Boolean, viewModel: NowPlayingViewModel) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        IconButton(onClick = viewModel::skipToPrevious, modifier = Modifier.size(64.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_skip_previous),
+                stringResource(R.string.player_previous),
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        IconButton(onClick = viewModel::togglePlayPause, modifier = Modifier.size(96.dp)) {
+            Icon(
+                painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+                modifier = Modifier.size(72.dp),
+            )
+        }
+        IconButton(onClick = viewModel::skipToNext, modifier = Modifier.size(64.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_skip_next),
+                stringResource(R.string.player_next),
+                modifier = Modifier.size(36.dp),
+            )
+        }
+    }
+}
+
+/** Small shuffle and repeat toggles with a subtle outline, shown under the transport controls. */
+@Composable
+private fun ModeButtons(queue: QueueState, viewModel: NowPlayingViewModel) {
+    val outline = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val colors = IconButtonDefaults.outlinedIconToggleButtonColors(
+        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+    val repeatOn = queue.repeatMode != Player.REPEAT_MODE_OFF
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        OutlinedIconToggleButton(
+            checked = queue.shuffle,
+            onCheckedChange = viewModel::setShuffle,
+            colors = colors,
+            border = outline,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_shuffle),
+                stringResource(R.string.player_shuffle),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        OutlinedIconToggleButton(
+            checked = repeatOn,
+            onCheckedChange = { viewModel.cycleRepeat() },
+            colors = colors,
+            border = outline,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                painterResource(
+                    if (queue.repeatMode == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat,
+                ),
+                stringResource(
+                    when (queue.repeatMode) {
+                        Player.REPEAT_MODE_ONE -> R.string.player_repeat_one
+                        Player.REPEAT_MODE_ALL -> R.string.player_repeat_all
+                        else -> R.string.player_repeat_off
+                    },
+                ),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
 @Composable
 private fun QueueList(queue: QueueState, viewModel: NowPlayingViewModel, modifier: Modifier) {
     val listState = rememberLazyListState()

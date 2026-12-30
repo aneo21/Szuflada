@@ -52,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.offline.FolderOffline
 import io.github.aneo21.szuflada.offline.OfflineState
+import io.github.aneo21.szuflada.offline.aggregateOffline
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 
 /** Folder browser for the signed-in OneDrive. Tapping a file plays it with its folder as the queue. */
@@ -64,6 +66,7 @@ fun OneDriveTab(
     val account by viewModel.account.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
+    val folders by viewModel.folderOffline.collectAsStateWithLifecycle()
 
     BackHandler(enabled = state.path.size > 1) { viewModel.up() }
 
@@ -98,10 +101,13 @@ fun OneDriveTab(
                 maxLines = 1,
                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
             )
-            if (state.items.any { it.isAudio }) {
-                IconButton(onClick = viewModel::downloadHere) {
-                    Icon(painterResource(R.drawable.ic_download), stringResource(R.string.onedrive_download_here))
-                }
+            val audioIds = state.items.filter { it.isAudio }.map { it.id }
+            if (audioIds.isNotEmpty()) {
+                GroupDownloadButton(
+                    state = aggregateOffline(audioIds, offline),
+                    description = stringResource(R.string.onedrive_download_here),
+                    onDownload = viewModel::downloadHere,
+                )
             }
         }
         if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -129,12 +135,11 @@ fun OneDriveTab(
                     supportingContent = item.artist?.takeIf { !item.isFolder }?.let { artist -> { Text(artist) } },
                     trailingContent = {
                         if (item.isFolder) {
-                            IconButton(onClick = { viewModel.downloadFolder(item) }) {
-                                Icon(
-                                    painterResource(R.drawable.ic_download),
-                                    stringResource(R.string.onedrive_download_folder),
-                                )
-                            }
+                            GroupDownloadButton(
+                                state = folders[item.id],
+                                description = stringResource(R.string.onedrive_download_folder),
+                                onDownload = { viewModel.downloadFolder(item) },
+                            )
                         } else {
                             OfflineButton(
                                 state = offline[item.id],
@@ -194,6 +199,36 @@ private fun OfflineButton(state: OfflineState?, onDownload: () -> Unit, onRemove
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Download button for a folder. While the folder is being prepared or downloaded it shows progress
+ * and does nothing when tapped, so a running download cannot be started again.
+ */
+@Composable
+private fun GroupDownloadButton(state: FolderOffline?, description: String, onDownload: () -> Unit) {
+    when (state) {
+        null -> IconButton(onClick = onDownload) {
+            Icon(painterResource(R.drawable.ic_download), description)
+        }
+        FolderOffline.Preparing -> IconButton(onClick = {}, enabled = false) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+        }
+        is FolderOffline.InProgress -> IconButton(onClick = {}, enabled = false) {
+            CircularProgressIndicator(
+                progress = { state.fraction },
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp,
+            )
+        }
+        FolderOffline.Done -> IconButton(onClick = {}, enabled = false) {
+            Icon(
+                painterResource(R.drawable.ic_check_circle),
+                stringResource(R.string.offline_downloaded),
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

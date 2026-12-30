@@ -25,17 +25,28 @@ import io.github.aneo21.szuflada.onedrive.DriveItem
 import io.github.aneo21.szuflada.onedrive.GraphClient
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 import io.github.aneo21.szuflada.onedrive.OneDriveAuth
+import io.github.aneo21.szuflada.offline.FolderOffline
 import io.github.aneo21.szuflada.offline.OfflineRepository
 import io.github.aneo21.szuflada.offline.OfflineState
+import io.github.aneo21.szuflada.offline.aggregateOffline
 import io.github.aneo21.szuflada.onedrive.toTrack
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.playback.toMediaItem
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -49,6 +60,7 @@ data class BrowserState(
     val error: String? = null,
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class OneDriveBrowserViewModel @Inject constructor(
     private val auth: OneDriveAuth,
@@ -58,12 +70,30 @@ class OneDriveBrowserViewModel @Inject constructor(
     private val offlineRepository: OfflineRepository,
 ) : ViewModel() {
 
-    val offline: StateFlow<Map<String, OfflineState>> = offlineRepository.states
-
-    val account: StateFlow<OneDriveAccount> = auth.account
-
     private val _state = MutableStateFlow(BrowserState())
     val state: StateFlow<BrowserState> = _state.asStateFlow()
+
+    val offline: StateFlow<Map<String, OfflineState>> = offlineRepository.states
+
+    private val preparing = MutableStateFlow<Set<String>>(emptySet())
+
+    private val folderMembers: Flow<Map<String, Set<String>>> = _state
+        .map { state -> state.items.filter { it.isFolder }.map { it.id } }
+        .distinctUntilChanged()
+        .flatMapLatest { ids -> if (ids.isEmpty()) flowOf(emptyMap()) else repository.observeFolderMembers(ids) }
+
+    /** Download state of the folder rows. Folders that are idle are missing from the map. */
+    val folderOffline: StateFlow<Map<String, FolderOffline>> = combine(offline, folderMembers, preparing) {
+            states, members, loading ->
+        buildMap {
+            loading.forEach { put(it, FolderOffline.Preparing) }
+            members.forEach { (folderId, ids) ->
+                aggregateOffline(ids, states)?.let { put(folderId, it) }
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val account: StateFlow<OneDriveAccount> = auth.account
 
     private var loadJob: Job? = null
 
@@ -130,14 +160,20 @@ class OneDriveBrowserViewModel @Inject constructor(
 
     /** Downloads the audio files directly inside [folder]. */
     fun downloadFolder(folder: DriveItem) {
+        val known = folderOffline.value[folder.id]
+        if (known != null) return
+        preparing.update { it + folder.id }
         viewModelScope.launch {
             try {
                 val audio = graph.listChildren(folder.id).filter { it.isAudio }
+                repository.saveFolderMembers(folder.id, audio.map { item -> item.id })
                 offlineRepository.download(repository.saveTracks(audio.map { it.toTrack() }))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 fail(e)
+            } finally {
+                preparing.update { it - folder.id }
             }
         }
     }
@@ -153,6 +189,7 @@ class OneDriveBrowserViewModel @Inject constructor(
                     .filter { it.isFolder || it.isAudio }
                     .sortedWith(compareByDescending<DriveItem> { it.isFolder }.thenBy { it.name.lowercase() })
                 _state.update { it.copy(items = items, loading = false) }
+                folderId?.let { repository.saveFolderMembers(it, items.filter { item -> item.isAudio }.map { item -> item.id }) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

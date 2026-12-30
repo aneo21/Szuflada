@@ -52,6 +52,44 @@ sealed interface OfflineState {
     data object Failed : OfflineState
 }
 
+/** Overall state of a group of tracks, such as a folder. Null from [aggregateOffline] means "idle". */
+sealed interface FolderOffline {
+    /** The folder content is being listed, nothing is downloading yet. */
+    data object Preparing : FolderOffline
+
+    /** [fraction] is 0..1 over all tracks of the group. */
+    data class InProgress(val fraction: Float) : FolderOffline
+
+    data object Done : FolderOffline
+}
+
+/**
+ * Combines the states of [ids] into one: done when all are downloaded, in progress while any is
+ * queued or downloading, null otherwise (not started, failed, or no tracks).
+ */
+fun aggregateOffline(ids: Collection<String>, states: Map<String, OfflineState>): FolderOffline? {
+    if (ids.isEmpty()) return null
+    var completed = 0
+    var active = false
+    var partial = 0f
+    for (id in ids) {
+        when (val state = states[id]) {
+            OfflineState.Completed -> completed++
+            OfflineState.Queued -> active = true
+            is OfflineState.Downloading -> {
+                active = true
+                partial += (state.percent ?: 0f) / 100f
+            }
+            OfflineState.Failed, null -> Unit
+        }
+    }
+    return when {
+        completed == ids.size -> FolderOffline.Done
+        active -> FolderOffline.InProgress((completed + partial) / ids.size)
+        else -> null
+    }
+}
+
 private const val PROGRESS_POLL_MS = 1_000L
 
 /** Downloads OneDrive tracks for offline playback and tells the UI how each one is doing. */
@@ -112,8 +150,10 @@ class OfflineRepository @Inject constructor(
         }
     }
 
+    /** Starts downloads. Tracks that are queued, downloading or finished are left alone. */
     fun download(tracks: List<TrackEntity>) {
-        tracks.forEach { track ->
+        val current = _states.value
+        tracks.filter { current[it.sourceId].let { s -> s == null || s == OfflineState.Failed } }.forEach { track ->
             val request = DownloadRequest.Builder(track.sourceId, oneDriveUri(track.sourceId)).build()
             DownloadService.sendAddDownload(context, OfflineDownloadService::class.java, request, true)
         }

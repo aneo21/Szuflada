@@ -21,6 +21,7 @@ import androidx.room.withTransaction
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Escapes LIKE wildcards in [query] and wraps it as a "contains" pattern (escape char `\`). */
 fun likePattern(query: String): String {
@@ -35,6 +36,7 @@ fun likePattern(query: String): String {
 class LibraryRepository @Inject constructor(
     private val database: SzufladaDatabase,
     private val trackDao: TrackDao,
+    private val folderMemberDao: FolderMemberDao,
     private val localSource: LocalSource,
 ) {
     fun search(query: String): Flow<List<TrackEntity>> = trackDao.search(likePattern(query))
@@ -48,6 +50,16 @@ class LibraryRepository @Inject constructor(
     fun tracksOfArtist(artist: String): Flow<List<TrackEntity>> = trackDao.observeByArtist(artist)
 
     suspend fun refreshLocal() = refresh(localSource)
+
+    /** Remembers the audio files of a OneDrive folder after a complete listing of it. */
+    suspend fun saveFolderMembers(folderId: String, itemIds: Collection<String>) =
+        folderMemberDao.replace(folderId, itemIds)
+
+    /** Audio file ids of each of [folderIds], for the folders that were listed before. */
+    fun observeFolderMembers(folderIds: List<String>): Flow<Map<String, Set<String>>> =
+        folderMemberDao.observe(folderIds).map { rows ->
+            rows.groupBy({ it.folderId }, { it.itemId }).mapValues { it.value.toSet() }
+        }
 
     /**
      * Saves [tracks] from one source and returns them with database ids, in the same order.

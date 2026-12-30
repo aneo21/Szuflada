@@ -165,25 +165,25 @@ private fun TransportControls(isPlaying: Boolean, viewModel: NowPlayingViewModel
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) {
-        OutlinedIconButton(onClick = viewModel::skipToPrevious, border = outline, modifier = Modifier.size(64.dp)) {
+        OutlinedIconButton(onClick = viewModel::skipToPrevious, border = outline, modifier = Modifier.size(72.dp)) {
             Icon(
                 painterResource(R.drawable.ic_skip_previous),
                 stringResource(R.string.player_previous),
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
-        OutlinedIconButton(onClick = viewModel::togglePlayPause, border = outline, modifier = Modifier.size(96.dp)) {
+        OutlinedIconButton(onClick = viewModel::togglePlayPause, border = outline, modifier = Modifier.size(108.dp)) {
             Icon(
                 painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                 stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
-                modifier = Modifier.size(72.dp),
+                modifier = Modifier.size(80.dp),
             )
         }
-        OutlinedIconButton(onClick = viewModel::skipToNext, border = outline, modifier = Modifier.size(64.dp)) {
+        OutlinedIconButton(onClick = viewModel::skipToNext, border = outline, modifier = Modifier.size(72.dp)) {
             Icon(
                 painterResource(R.drawable.ic_skip_next),
                 stringResource(R.string.player_next),
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
     }

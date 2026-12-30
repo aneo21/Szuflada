@@ -18,6 +18,12 @@
 package io.github.aneo21.szuflada.ui.nowplaying
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.animation.animateContentSize
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -103,15 +109,20 @@ fun NowPlayingScreen(
         return
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        // With the queue collapsed the player takes the free space and sits in its middle;
-        // with the queue expanded it keeps its natural height at the top.
+    BackHandler(enabled = queueExpanded) { queueExpanded = false }
+
+    // The player keeps one layout. The queue is a panel at the bottom that, when expanded,
+    // slides over the player instead of making it smaller.
+    Box(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = if (queueExpanded) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = if (queueExpanded) Arrangement.Top else Arrangement.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = QUEUE_HEADER_HEIGHT),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (showCovers && !queueExpanded) {
+            if (showCovers) {
                 // The cover takes only the space left by the controls, so nothing is pushed off screen.
                 Cover(artwork, modifier = Modifier.weight(1f, fill = false).padding(bottom = 24.dp))
             }
@@ -129,36 +140,67 @@ fun NowPlayingScreen(
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { queueExpanded = !queueExpanded },
-        ) {
-            Text(
-                stringResource(R.string.queue_title_count, queue.items.size),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
+        if (queueExpanded) {
+            // Dims the player and collapses the queue when tapped.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { queueExpanded = false },
             )
-            if (queueExpanded) {
-                TextButton(onClick = viewModel::clearQueue) {
-                    Text(stringResource(R.string.queue_clear))
-                }
-            }
-            IconButton(onClick = { queueExpanded = !queueExpanded }) {
-                Icon(
-                    painterResource(if (queueExpanded) R.drawable.ic_expand_more else R.drawable.ic_expand_less),
-                    stringResource(if (queueExpanded) R.string.queue_collapse else R.string.queue_expand),
-                )
-            }
         }
 
-        if (queueExpanded) {
-            QueueList(queue, viewModel, Modifier.weight(1f))
+        Surface(
+            shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+            tonalElevation = 3.dp,
+            shadowElevation = if (queueExpanded) 8.dp else 0.dp,
+            color = if (queueExpanded) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .then(if (queueExpanded) Modifier.fillMaxHeight(QUEUE_PANEL_FRACTION) else Modifier)
+                .animateContentSize(),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(QUEUE_HEADER_HEIGHT)
+                        .clickable { queueExpanded = !queueExpanded },
+                ) {
+                    Text(
+                        stringResource(R.string.queue_title_count, queue.items.size),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (queueExpanded) {
+                        TextButton(onClick = viewModel::clearQueue) {
+                            Text(stringResource(R.string.queue_clear))
+                        }
+                    }
+                    IconButton(onClick = { queueExpanded = !queueExpanded }) {
+                        Icon(
+                            painterResource(if (queueExpanded) R.drawable.ic_expand_more else R.drawable.ic_expand_less),
+                            stringResource(if (queueExpanded) R.string.queue_collapse else R.string.queue_expand),
+                        )
+                    }
+                }
+                if (queueExpanded) {
+                    QueueList(queue, viewModel, Modifier.weight(1f))
+                }
+            }
         }
     }
 }
 
+private val QUEUE_HEADER_HEIGHT = 56.dp
+
+/** Share of the screen height the expanded queue covers. */
+private const val QUEUE_PANEL_FRACTION = 0.75f
 /** A rectangular cover, like a paper sleeve. Static: no animation. */
 @Composable
 private fun Cover(artwork: Artwork?, modifier: Modifier = Modifier) {

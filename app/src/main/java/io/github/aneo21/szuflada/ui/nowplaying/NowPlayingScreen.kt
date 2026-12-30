@@ -118,7 +118,7 @@ fun NowPlayingScreen(
             }
             IconButton(onClick = { queueExpanded = !queueExpanded }) {
                 Icon(
-                    painterResource(if (queueExpanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                    painterResource(if (queueExpanded) R.drawable.ic_expand_more else R.drawable.ic_expand_less),
                     stringResource(if (queueExpanded) R.string.queue_collapse else R.string.queue_expand),
                 )
             }

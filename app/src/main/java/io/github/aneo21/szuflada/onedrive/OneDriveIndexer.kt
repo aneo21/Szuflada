@@ -23,10 +23,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.data.SourceType
-import io.github.aneo21.szuflada.data.TrackEntity
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -34,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,18 +53,25 @@ data class IndexState(
 )
 
 private val Context.indexDataStore by preferencesDataStore(name = "onedrive_index")
-private val DELTA_LINK = stringPreferencesKey("delta_link")
+private val DELTA_LINKS = stringPreferencesKey("delta_links")
 private val LAST_SYNC = longPreferencesKey("last_sync")
 private val FORMAT = intPreferencesKey("format")
 
-/** Raised when the index stores more than before, so the next run reads the whole drive again. */
-private const val INDEX_FORMAT = 2
+/** Raised when the index stores more than before, so the next run reads everything again. */
+private const val INDEX_FORMAT = 3
+
+/** Key of the whole drive in the map of delta links. */
+private const val WHOLE_DRIVE = "root"
 
 private const val SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
+private val gson = Gson()
+private val linksType = object : TypeToken<Map<String, String>>() {}.type
+
 /**
- * Keeps a list of all audio files in OneDrive in the library, so they show up in search, albums
- * and artists. The first run reads the whole drive, later runs only the changes (Graph delta).
+ * Keeps a list of the audio files in OneDrive in the library, so they show up in search, albums
+ * and artists. It reads the whole drive, or only the folders chosen in Settings (with their
+ * subfolders). The first run reads everything, later runs only the changes (Graph delta).
  */
 @Singleton
 class OneDriveIndexer @Inject constructor(
@@ -69,6 +79,7 @@ class OneDriveIndexer @Inject constructor(
     private val auth: OneDriveAuth,
     private val graph: GraphClient,
     private val repository: LibraryRepository,
+    private val settings: SettingsRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
@@ -87,83 +98,113 @@ class OneDriveIndexer @Inject constructor(
         scope.launch {
             val prefs = context.indexDataStore.data.first()
             val last = prefs[LAST_SYNC] ?: 0L
-            val outdated = prefs[DELTA_LINK] != null && prefs[FORMAT] != INDEX_FORMAT
+            val outdated = prefs[LAST_SYNC] != null && prefs[FORMAT] != INDEX_FORMAT
             if (outdated || System.currentTimeMillis() - last >= SYNC_INTERVAL_MS) sync()
         }
     }
 
     fun sync() {
         if (job?.isActive == true) return
-        job = scope.launch {
-            runCatching { auth.initialize() }
-            if (auth.account.value !is OneDriveAccount.SignedIn) return@launch
-            _state.update { it.copy(running = true, found = 0, error = null) }
-            try {
-                val prefs = context.indexDataStore.data.first()
-                val link = prefs[DELTA_LINK].takeIf { prefs[FORMAT] == INDEX_FORMAT }
-                val next = try {
-                    if (link == null) fullSync() else incrementalSync(link)
-                } catch (e: GraphException) {
-                    if (e.status != 410) throw e
-                    fullSync()
-                }
-                val now = System.currentTimeMillis()
-                context.indexDataStore.edit {
-                    it[DELTA_LINK] = next
-                    it[LAST_SYNC] = now
-                    it[FORMAT] = INDEX_FORMAT
-                }
-                _state.update { it.copy(running = false, lastSyncAt = now) }
-            } catch (e: CancellationException) {
-                _state.update { it.copy(running = false) }
-                throw e
-            } catch (e: Exception) {
-                _state.update { it.copy(running = false, error = e.message ?: e.toString()) }
-            }
+        job = scope.launch { run() }
+    }
+
+    /** Reads the chosen folders again from scratch, for example after the choice changed. */
+    fun resync() {
+        scope.launch {
+            job?.cancelAndJoin()
+            context.indexDataStore.edit { it.remove(DELTA_LINKS) }
+            job = scope.launch { run() }
         }
     }
 
     /** Forgets the index, for example after signing out. */
     suspend fun clear() {
-        job?.cancel()
+        job?.cancelAndJoin()
         context.indexDataStore.edit { it.clear() }
         repository.clearSource(SourceType.ONEDRIVE)
         _state.value = IndexState()
     }
 
-    private suspend fun fullSync(): String {
-        val audio = mutableListOf<DriveItem>()
-        val images = HashMap<String, MutableList<DriveItem>>()
-        val next = graph.delta(null) { page ->
-            page.forEach { item ->
-                val parent = item.parentId
-                when {
-                    item.isAudio -> audio += item
-                    item.isImage && parent != null -> images.getOrPut(parent) { mutableListOf() } += item
+    private suspend fun run() {
+        runCatching { auth.initialize() }
+        if (auth.account.value !is OneDriveAccount.SignedIn) return
+        _state.update { it.copy(running = true, found = 0, error = null) }
+        try {
+            val scopes = settings.oneDriveFolders.first().map { it.id }.ifEmpty { listOf(WHOLE_DRIVE) }
+            val prefs = context.indexDataStore.data.first()
+            val links: Map<String, String> = prefs[DELTA_LINKS]
+                ?.takeIf { prefs[FORMAT] == INDEX_FORMAT }
+                ?.let { runCatching { gson.fromJson<Map<String, String>>(it, linksType) }.getOrNull() }
+                .orEmpty()
+            val next = if (scopes.all { it in links }) {
+                try {
+                    incrementalSync(scopes, links)
+                } catch (e: GraphException) {
+                    if (e.status != 410) throw e
+                    fullSync(scopes)
                 }
+            } else {
+                fullSync(scopes)
             }
-            _state.update { it.copy(found = audio.size) }
+            val now = System.currentTimeMillis()
+            context.indexDataStore.edit {
+                it[DELTA_LINKS] = gson.toJson(next)
+                it[LAST_SYNC] = now
+                it[FORMAT] = INDEX_FORMAT
+            }
+            _state.update { it.copy(running = false, lastSyncAt = now) }
+        } catch (e: CancellationException) {
+            _state.update { it.copy(running = false) }
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(running = false, error = e.message ?: e.toString()) }
         }
-        val covers = images.mapValues { pickCover(it.value)?.id }
-        repository.replaceSource(SourceType.ONEDRIVE, audio.map { it.toTrack(covers[it.parentId]) })
-        return next
     }
 
-    private suspend fun incrementalSync(link: String): String = graph.delta(link) { page ->
-        val (removed, changed) = page.partition { it.deleted }
-        val audio = changed.filter { it.isAudio }
-        repository.saveTracks(audio.map { it.toTrack(it.parentId?.let { folder -> repository.folderArtwork(folder) }) })
-        // A new cover name wins; any other image is used only when the folder has no cover yet.
-        changed.filter { it.isImage }.forEach { image ->
-            val folder = image.parentId ?: return@forEach
-            if (isCoverName(image.name) || repository.folderArtwork(folder) == null) {
-                repository.setFolderArtwork(folder, image.id)
+    private fun folderOf(scope: String): String? = scope.takeIf { it != WHOLE_DRIVE }
+
+    private suspend fun fullSync(scopes: List<String>): Map<String, String> {
+        val audio = LinkedHashMap<String, DriveItem>()
+        val images = HashMap<String, MutableList<DriveItem>>()
+        val links = HashMap<String, String>()
+        for (scope in scopes) {
+            links[scope] = graph.delta(null, folderOf(scope)) { page ->
+                page.forEach { item ->
+                    val parent = item.parentId
+                    when {
+                        item.isAudio -> audio[item.id] = item
+                        item.isImage && parent != null -> images.getOrPut(parent) { mutableListOf() } += item
+                    }
+                }
+                _state.update { it.copy(found = audio.size) }
             }
         }
-        if (removed.isNotEmpty()) repository.clearArtwork(removed.map { it.id })
-        // A file renamed to a non-audio name, or deleted, leaves the library.
-        val gone = removed.map { it.id } + changed.filter { !it.isFolder && !it.isAudio }.map { it.id }
-        if (gone.isNotEmpty()) repository.deleteTracks(SourceType.ONEDRIVE, gone)
-        _state.update { it.copy(found = it.found + audio.size) }
+        val covers = images.mapValues { pickCover(it.value)?.id }
+        repository.replaceSource(SourceType.ONEDRIVE, audio.values.map { it.toTrack(covers[it.parentId]) })
+        return links
+    }
+
+    private suspend fun incrementalSync(scopes: List<String>, links: Map<String, String>): Map<String, String> {
+        val next = HashMap<String, String>()
+        for (scope in scopes) {
+            next[scope] = graph.delta(links.getValue(scope), folderOf(scope)) { page ->
+                val (removed, changed) = page.partition { it.deleted }
+                val audio = changed.filter { it.isAudio }
+                repository.saveTracks(audio.map { it.toTrack(it.parentId?.let { folder -> repository.folderArtwork(folder) }) })
+                // A new cover name wins; any other image is used only when the folder has no cover yet.
+                changed.filter { it.isImage }.forEach { image ->
+                    val folder = image.parentId ?: return@forEach
+                    if (isCoverName(image.name) || repository.folderArtwork(folder) == null) {
+                        repository.setFolderArtwork(folder, image.id)
+                    }
+                }
+                if (removed.isNotEmpty()) repository.clearArtwork(removed.map { it.id })
+                // A file renamed to a non-audio name, deleted, or moved out of the folder leaves the library.
+                val gone = removed.map { it.id } + changed.filter { !it.isFolder && !it.isAudio }.map { it.id }
+                if (gone.isNotEmpty()) repository.deleteTracks(SourceType.ONEDRIVE, gone)
+                _state.update { it.copy(found = it.found + audio.size) }
+            }
+        }
+        return next
     }
 }

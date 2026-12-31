@@ -23,6 +23,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -34,6 +37,15 @@ import kotlinx.coroutines.flow.map
 const val DEFAULT_LONG_FORM_MINUTES = 10
 
 data class CarDevice(val address: String, val name: String)
+
+/** A OneDrive folder chosen for the library. */
+data class OneDriveFolder(val id: String, val name: String)
+
+/** Top-level folders on the phone scanned by default: the Android music folder. */
+val DEFAULT_LOCAL_FOLDERS = setOf("Music/")
+
+private val gson = Gson()
+private val folderListType = object : TypeToken<List<OneDriveFolder>>() {}.type
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -64,6 +76,23 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { it[if (longForm) SPEED_LONG else SPEED_SHORT] = speed }
     }
 
+    /** Top-level folders on the phone (like "Music/") whose audio goes into the library. */
+    val localFolders: Flow<Set<String>> = context.settingsDataStore.data.map { it[LOCAL_FOLDERS] ?: DEFAULT_LOCAL_FOLDERS }
+
+    suspend fun setLocalFolders(folders: Set<String>) {
+        context.settingsDataStore.edit { it[LOCAL_FOLDERS] = folders }
+    }
+
+    /** OneDrive folders whose audio (with subfolders) goes into the library. Empty means the whole drive. */
+    val oneDriveFolders: Flow<List<OneDriveFolder>> = context.settingsDataStore.data.map { prefs ->
+        prefs[ONEDRIVE_FOLDERS]?.let { runCatching { gson.fromJson<List<OneDriveFolder>>(it, folderListType) }.getOrNull() }
+            .orEmpty()
+    }
+
+    suspend fun setOneDriveFolders(folders: List<OneDriveFolder>) {
+        context.settingsDataStore.edit { it[ONEDRIVE_FOLDERS] = gson.toJson(folders) }
+    }
+
     /** Bluetooth device of the car that turns car mode on, or null when the feature is off. */
     val carDevice: Flow<CarDevice?> = context.settingsDataStore.data.map { prefs ->
         prefs[CAR_ADDRESS]?.let { CarDevice(it, prefs[CAR_NAME].orEmpty()) }
@@ -88,5 +117,7 @@ class SettingsRepository @Inject constructor(
         val SPEED_SHORT = floatPreferencesKey("speed_short")
         val CAR_ADDRESS = stringPreferencesKey("car_bt_address")
         val CAR_NAME = stringPreferencesKey("car_bt_name")
+        val LOCAL_FOLDERS = stringSetPreferencesKey("local_folders")
+        val ONEDRIVE_FOLDERS = stringPreferencesKey("onedrive_folders")
     }
 }

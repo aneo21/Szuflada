@@ -24,18 +24,63 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+
+/** A top-level folder on the phone that holds music, such as "Music/", with the number of tracks. */
+data class LocalFolder(val path: String, val trackCount: Int)
+
+/** The top-level folder of a MediaStore relative path: "Music/Rock/" gives "Music/". */
+fun topFolder(relativePath: String?): String =
+    relativePath.orEmpty().substringBefore('/').let { if (it.isEmpty()) "" else "$it/" }
 
 /** Reads audio files indexed by the system [MediaStore]. Needs `READ_MEDIA_AUDIO`. */
 @Singleton
 class LocalSource @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val settings: SettingsRepository,
 ) : MusicSource {
 
     override val type = SourceType.LOCAL
 
-    override suspend fun loadTracks(): List<TrackEntity> = withContext(Dispatchers.IO) {
-        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+    /** Tracks from the folders chosen in Settings. */
+    override suspend fun loadTracks(): List<TrackEntity> {
+        val folders = settings.localFolders.first()
+        return withContext(Dispatchers.IO) {
+            val tracks = mutableListOf<TrackEntity>()
+            query { cursor, columns ->
+                if (topFolder(cursor.getString(columns.path)) !in folders) return@query
+                val uri = ContentUris.withAppendedId(COLLECTION, cursor.getLong(columns.id))
+                tracks += TrackEntity(
+                    sourceType = type,
+                    sourceId = uri.toString(),
+                    title = cursor.getString(columns.title) ?: uri.lastPathSegment.orEmpty(),
+                    artist = cursor.getString(columns.artist).takeUnless { it == MediaStore.UNKNOWN_STRING },
+                    album = cursor.getString(columns.album).takeUnless { it == MediaStore.UNKNOWN_STRING },
+                    durationMs = cursor.getLong(columns.duration),
+                    trackNumber = cursor.getInt(columns.track),
+                )
+            }
+            tracks
+        }
+    }
+
+    /** All top-level folders that hold music, whether chosen or not. */
+    suspend fun folders(): List<LocalFolder> = withContext(Dispatchers.IO) {
+        val counts = HashMap<String, Int>()
+        query { cursor, columns ->
+            val folder = topFolder(cursor.getString(columns.path))
+            if (folder.isNotEmpty()) counts[folder] = (counts[folder] ?: 0) + 1
+        }
+        counts.map { LocalFolder(it.key, it.value) }.sortedBy { it.path.lowercase() }
+    }
+
+    private class Columns(
+        val id: Int, val title: Int, val artist: Int, val album: Int,
+        val duration: Int, val track: Int, val path: Int,
+    )
+
+    private fun query(onRow: (android.database.Cursor, Columns) -> Unit) {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
@@ -43,31 +88,25 @@ class LocalSource @Inject constructor(
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.TRACK,
+            MediaStore.Audio.Media.RELATIVE_PATH,
         )
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
-        val tracks = mutableListOf<TrackEntity>()
-        context.contentResolver.query(
-            collection, projection, selection, null, MediaStore.Audio.Media.TITLE,
-        )?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-            val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-            val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-            val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
-            while (cursor.moveToNext()) {
-                val uri = ContentUris.withAppendedId(collection, cursor.getLong(idCol))
-                tracks += TrackEntity(
-                    sourceType = type,
-                    sourceId = uri.toString(),
-                    title = cursor.getString(titleCol) ?: uri.lastPathSegment.orEmpty(),
-                    artist = cursor.getString(artistCol).takeUnless { it == MediaStore.UNKNOWN_STRING },
-                    album = cursor.getString(albumCol).takeUnless { it == MediaStore.UNKNOWN_STRING },
-                    durationMs = cursor.getLong(durationCol),
-                    trackNumber = cursor.getInt(trackCol),
+        context.contentResolver.query(COLLECTION, projection, selection, null, MediaStore.Audio.Media.TITLE)
+            ?.use { cursor ->
+                val columns = Columns(
+                    id = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID),
+                    title = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE),
+                    artist = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST),
+                    album = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM),
+                    duration = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION),
+                    track = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK),
+                    path = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH),
                 )
+                while (cursor.moveToNext()) onRow(cursor, columns)
             }
-        }
-        tracks
+    }
+
+    private companion object {
+        val COLLECTION = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
     }
 }

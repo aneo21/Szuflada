@@ -91,4 +91,19 @@
     <string name="settings_car_dialog_title">Wybierz swoje auto</string>
     <string name="settings_car_none_paired">Brak sparowanych urządzeń Bluetooth. Najpierw sparuj auto w ustawieniach systemu.</string>
     <string name="settings_car_turn_off">Wyłącz</string>
+    <string name="settings_tab_general">Ogólne</string>
+    <string name="settings_tab_phone">Na telefonie</string>
+    <string name="settings_tab_onedrive">OneDrive</string>
+    <string name="settings_local_library_title">Muzyka na telefonie</string>
+    <string name="settings_local_rescan">Skanuj ponownie</string>
+    <string name="settings_local_folders_title">Foldery do skanowania</string>
+    <string name="settings_local_folders_summary">Muzyka z zaznaczonych folderów trafia do biblioteki.</string>
+    <string name="settings_local_folders_none">Nie znaleziono folderów z muzyką albo brak dostępu do muzyki.</string>
+    <string name="settings_onedrive_folders_title">Foldery do indeksowania</string>
+    <string name="settings_onedrive_folders_summary">Pliki audio z tych folderów i ich podfolderów trafiają do biblioteki.</string>
+    <string name="settings_onedrive_folders_all">Wszystkie foldery</string>
+    <string name="settings_onedrive_folders_add">Dodaj folder</string>
+    <string name="settings_onedrive_folders_remove">Usuń z listy</string>
+    <string name="settings_picker_choose">Wybierz ten folder</string>
+    <string name="settings_picker_no_subfolders">Brak podfolderów.</string>
 </resources>

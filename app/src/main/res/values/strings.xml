@@ -89,4 +89,19 @@
     <string name="settings_car_dialog_title">Choose your car</string>
     <string name="settings_car_none_paired">No paired Bluetooth devices. Pair the car in the system settings first.</string>
     <string name="settings_car_turn_off">Turn off</string>
+    <string name="settings_tab_general">General</string>
+    <string name="settings_tab_phone">On this phone</string>
+    <string name="settings_tab_onedrive">OneDrive</string>
+    <string name="settings_local_library_title">Music on this phone</string>
+    <string name="settings_local_rescan">Scan again</string>
+    <string name="settings_local_folders_title">Folders to scan</string>
+    <string name="settings_local_folders_summary">Music from the checked folders goes into the library.</string>
+    <string name="settings_local_folders_none">No folders with music found, or no access to music.</string>
+    <string name="settings_onedrive_folders_title">Folders to index</string>
+    <string name="settings_onedrive_folders_summary">Audio from these folders and their subfolders goes into the library.</string>
+    <string name="settings_onedrive_folders_all">All folders</string>
+    <string name="settings_onedrive_folders_add">Add folder</string>
+    <string name="settings_onedrive_folders_remove">Remove from the list</string>
+    <string name="settings_picker_choose">Choose this folder</string>
+    <string name="settings_picker_no_subfolders">No subfolders.</string>
 </resources>

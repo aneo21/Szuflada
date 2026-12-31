@@ -56,11 +56,17 @@ class GraphClient @Inject constructor(
     }
 
     /**
-     * Walks the whole drive (or the changes since [deltaLink]) page by page and returns the link for
+     * Walks the whole drive or [folderId] with its subfolders (or the changes since [deltaLink]) page by page and returns the link for
      * the next incremental run. Throws [GraphException] with status 410 when a full resync is needed.
      */
-    suspend fun delta(deltaLink: String?, onPage: suspend (List<DriveItem>) -> Unit): String {
-        var url: String? = deltaLink ?: "$GRAPH/me/drive/root/delta"
+    suspend fun delta(
+        deltaLink: String?,
+        folderId: String? = null,
+        onPage: suspend (List<DriveItem>) -> Unit,
+    ): String {
+        val start = folderId?.let { "$GRAPH/me/drive/items/${URLEncoder.encode(it, "UTF-8")}/delta" }
+            ?: "$GRAPH/me/drive/root/delta"
+        var url: String? = deltaLink ?: start
         var next: String? = null
         while (url != null) {
             val page = parseChildren(get(url))

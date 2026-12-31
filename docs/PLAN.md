@@ -30,6 +30,8 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | Rejestracja w Azure | Aplikacja `Szuflada`, client ID `b937e69d-9381-4d42-892c-8c0078ee52cc`, adres przekierowania `msauth://io.github.aneo21.szuflada/%2FV8xAyZktc%2FPMiTxHSZTVt4COE4%3D` (debug). Do wydania w Play potrzebny drugi adres z innym skrótem. Konfiguracja: `app/src/main/res/raw/msal_config.json`, skrót podpisu w `app/build.gradle.kts` (placeholder `msalSignatureHash`). |
 | Dostęp do OneDrive | Microsoft Graph + MSAL. Własny offline. SAF jako opcjonalne źródło ogólne, dodane później. |
 | Zmiana kolejności w kolejce | Biblioteka Reorderable (Apache 2.0). |
+| Foldery biblioteki | Uwzględniane foldery. Na telefonie domyślnie tylko `Music/` (wybór folderów najwyższego poziomu). Na OneDrive domyślnie cały dysk albo wybrane foldery z podfolderami (osobna delta dla każdego folderu). Pliki grane z przeglądarki spoza wybranych folderów trafiają do biblioteki do następnego pełnego indeksu. |
+| Ustawienia | Zakładki: Ogólne, Na telefonie, OneDrive. |
 | Długie nagrania | Rozpoznawane po długości (domyślnie od 10 min, zmiana lub wyłączenie w Ustawieniach). Dostają pamięć pozycji dla każdego pliku, osobną prędkość, skoki 15/30 s i timer uśpienia. Ręczne oznaczanie folderu jako audiobook: później. |
 | Okładki | Prostokątna okładka jak papierowa, bez animacji. Tło odtwarzacza to gradient z dominującego koloru okładki (Palette, Apache 2.0). Domyślnie włączone, wyłączane w Ustawieniach. |
 

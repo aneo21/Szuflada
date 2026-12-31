@@ -25,7 +25,14 @@ import io.github.aneo21.szuflada.data.DEFAULT_LONG_FORM_MINUTES
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.car.CarBluetoothMonitor
 import io.github.aneo21.szuflada.data.CarDevice
+import io.github.aneo21.szuflada.data.DEFAULT_LOCAL_FOLDERS
 import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.LocalFolder
+import io.github.aneo21.szuflada.data.LocalSource
+import io.github.aneo21.szuflada.data.OneDriveFolder
+import io.github.aneo21.szuflada.onedrive.DriveItem
+import io.github.aneo21.szuflada.onedrive.GraphClient
+import io.github.aneo21.szuflada.ui.onedrive.Folder
 import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.offline.OfflineRepository
 import io.github.aneo21.szuflada.onedrive.IndexState
@@ -33,7 +40,10 @@ import io.github.aneo21.szuflada.onedrive.OneDriveIndexer
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
 import io.github.aneo21.szuflada.onedrive.OneDriveAuth
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,8 +57,116 @@ class SettingsViewModel @Inject constructor(
     private val offlineRepository: OfflineRepository,
     private val indexer: OneDriveIndexer,
     private val carMonitor: CarBluetoothMonitor,
-    repository: LibraryRepository,
+    private val repository: LibraryRepository,
+    private val localSource: LocalSource,
+    private val graph: GraphClient,
 ) : ViewModel() {
+
+    // --- Folders on the phone ---
+
+    val localFolders: StateFlow<Set<String>> = settings.localFolders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_LOCAL_FOLDERS)
+
+    /** Folders that hold music, loaded when the tab opens. */
+    val localFolderOptions = MutableStateFlow<List<LocalFolder>>(emptyList())
+
+    val localTrackCount: StateFlow<Int> = repository.countOf(SourceType.LOCAL)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun loadLocalFolders() {
+        viewModelScope.launch {
+            localFolderOptions.value = runCatching { localSource.folders() }.getOrDefault(emptyList())
+        }
+    }
+
+    fun toggleLocalFolder(path: String) {
+        viewModelScope.launch {
+            val current = settings.localFolders.first()
+            settings.setLocalFolders(if (path in current) current - path else current + path)
+            repository.refreshLocal()
+        }
+    }
+
+    fun rescanLocal() {
+        viewModelScope.launch {
+            repository.refreshLocal()
+            loadLocalFolders()
+        }
+    }
+
+    // --- OneDrive folders ---
+
+    val oneDriveFolders: StateFlow<List<OneDriveFolder>> = settings.oneDriveFolders
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun removeOneDriveFolder(folder: OneDriveFolder) {
+        viewModelScope.launch {
+            settings.setOneDriveFolders(settings.oneDriveFolders.first().filter { it.id != folder.id })
+            indexer.resync()
+        }
+    }
+
+    /** Folder picker: the path from the drive root, or null while the picker is closed. */
+    val pickerPath = MutableStateFlow<List<Folder>?>(null)
+    val pickerFolders = MutableStateFlow<List<DriveItem>>(emptyList())
+    val pickerLoading = MutableStateFlow(false)
+    val pickerError = MutableStateFlow<String?>(null)
+    private var pickerJob: Job? = null
+
+    fun openPicker() {
+        pickerPath.value = listOf(Folder(null, ""))
+        loadPicker(null)
+    }
+
+    fun pickerOpen(folder: DriveItem) {
+        pickerPath.value = pickerPath.value.orEmpty() + Folder(folder.id, folder.name)
+        loadPicker(folder.id)
+    }
+
+    fun pickerUp() {
+        val path = pickerPath.value ?: return
+        if (path.size <= 1) return
+        pickerPath.value = path.dropLast(1)
+        loadPicker(path.dropLast(1).last().id)
+    }
+
+    /** Adds the folder open in the picker to the library folders. */
+    fun pickerChoose() {
+        val current = pickerPath.value?.lastOrNull() ?: return
+        val id = current.id ?: return
+        closePicker()
+        viewModelScope.launch {
+            val folders = settings.oneDriveFolders.first()
+            if (folders.none { it.id == id }) {
+                settings.setOneDriveFolders(folders + OneDriveFolder(id, current.name))
+                indexer.resync()
+            }
+        }
+    }
+
+    fun closePicker() {
+        pickerJob?.cancel()
+        pickerPath.value = null
+        pickerFolders.value = emptyList()
+    }
+
+    private fun loadPicker(folderId: String?) {
+        pickerJob?.cancel()
+        pickerLoading.value = true
+        pickerError.value = null
+        pickerFolders.value = emptyList()
+        pickerJob = viewModelScope.launch {
+            try {
+                pickerFolders.value = graph.listChildren(folderId).filter { it.isFolder }.sortedBy { it.name.lowercase() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                pickerError.value = e.message ?: e.toString()
+            } finally {
+                pickerLoading.value = false
+            }
+        }
+    }
 
     val indexState: StateFlow<IndexState> = indexer.state
 

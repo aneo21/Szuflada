@@ -20,160 +20,104 @@ package io.github.aneo21.szuflada.ui.settings
 import android.Manifest
 import android.content.pm.PackageManager
 import android.text.format.DateUtils
+import android.text.format.Formatter
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.core.content.ContextCompat
-import android.text.format.Formatter
-import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
+
+private enum class SettingsTab(val label: Int) {
+    GENERAL(R.string.settings_tab_general),
+    PHONE(R.string.settings_tab_phone),
+    ONEDRIVE(R.string.settings_tab_onedrive),
+}
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
-    val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
-    val oneDrive by viewModel.oneDrive.collectAsStateWithLifecycle()
-    val oneDriveError by viewModel.oneDriveError.collectAsStateWithLifecycle()
-    val activity = LocalActivity.current
-    val context = LocalContext.current
-    val offlineBytes by viewModel.offlineBytes.collectAsStateWithLifecycle()
-    val longFormMinutes by viewModel.longFormMinutes.collectAsStateWithLifecycle()
-    val indexState by viewModel.indexState.collectAsStateWithLifecycle()
-    val oneDriveTracks by viewModel.oneDriveTrackCount.collectAsStateWithLifecycle()
-    var confirmRemoval by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { viewModel.refreshOfflineBytes() }
-
-    if (confirmRemoval) {
-        AlertDialog(
-            onDismissRequest = { confirmRemoval = false },
-            title = { Text(stringResource(R.string.settings_offline_remove_title)) },
-            text = { Text(stringResource(R.string.settings_offline_remove_text)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmRemoval = false
-                        viewModel.removeAllOffline()
-                    },
-                ) { Text(stringResource(R.string.settings_offline_remove_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmRemoval = false }) {
-                    Text(stringResource(R.string.settings_offline_remove_cancel))
-                }
-            },
-        )
-    }
-
+    var tab by rememberSaveable { mutableIntStateOf(SettingsTab.GENERAL.ordinal) }
     Column(modifier = modifier.fillMaxSize()) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_onedrive_title)) },
-            supportingContent = {
-                Text(
-                    oneDriveError
-                        ?: when (val account = oneDrive) {
-                            is OneDriveAccount.SignedIn ->
-                                stringResource(R.string.settings_onedrive_signed_in, account.username)
-                            OneDriveAccount.SignedOut -> stringResource(R.string.settings_onedrive_signed_out)
-                            OneDriveAccount.Unknown -> stringResource(R.string.settings_onedrive_loading)
-                        },
+        PrimaryTabRow(selectedTabIndex = tab) {
+            SettingsTab.entries.forEach { entry ->
+                Tab(
+                    selected = tab == entry.ordinal,
+                    onClick = { tab = entry.ordinal },
+                    text = { Text(stringResource(entry.label)) },
                 )
-            },
-            trailingContent = {
-                when (oneDrive) {
-                    is OneDriveAccount.SignedIn -> OutlinedButton(onClick = viewModel::signOutOneDrive) {
-                        Text(stringResource(R.string.settings_onedrive_sign_out))
-                    }
-                    OneDriveAccount.SignedOut -> OutlinedButton(
-                        onClick = { activity?.let(viewModel::signInOneDrive) },
-                    ) {
-                        Text(stringResource(R.string.settings_onedrive_sign_in))
-                    }
-                    OneDriveAccount.Unknown -> Unit
-                }
-            },
-        )
-        if (oneDrive is OneDriveAccount.SignedIn) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_index_title)) },
-                supportingContent = {
-                    Text(
-                        when {
-                            indexState.running ->
-                                stringResource(R.string.settings_index_running, indexState.found)
-                            indexState.error != null ->
-                                stringResource(R.string.settings_index_error, indexState.error.orEmpty())
-                            else -> {
-                                val count = pluralStringResource(R.plurals.track_count, oneDriveTracks, oneDriveTracks)
-                                val last = indexState.lastSyncAt
-                                if (last == null) count
-                                else stringResource(
-                                    R.string.settings_index_done,
-                                    count,
-                                    DateUtils.getRelativeTimeSpanString(last).toString(),
-                                )
-                            }
-                        },
-                    )
-                },
-                trailingContent = {
-                    OutlinedButton(onClick = viewModel::syncOneDrive, enabled = !indexState.running) {
-                        Text(stringResource(R.string.settings_index_refresh))
-                    }
-                },
-            )
+            }
         }
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_offline_title)) },
-            supportingContent = {
-                Text(stringResource(R.string.settings_offline_summary, Formatter.formatFileSize(context, offlineBytes)))
-            },
-            trailingContent = {
-                OutlinedButton(onClick = { confirmRemoval = true }, enabled = offlineBytes > 0) {
-                    Text(stringResource(R.string.settings_offline_remove_all))
-                }
-            },
-        )
-        CarSetting(viewModel)
-        LongFormSetting(
-            minutes = longFormMinutes,
-            onChange = viewModel::setLongFormMinutes,
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_covers_title)) },
-            supportingContent = { Text(stringResource(R.string.settings_covers_summary)) },
-            trailingContent = {
-                Switch(checked = showCovers, onCheckedChange = viewModel::setShowCovers)
-            },
-        )
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            when (SettingsTab.entries[tab]) {
+                SettingsTab.GENERAL -> GeneralTab(viewModel)
+                SettingsTab.PHONE -> PhoneTab(viewModel)
+                SettingsTab.ONEDRIVE -> OneDriveTab(viewModel)
+            }
+        }
     }
+}
+
+// ---------------------------------------------------------------- General
+
+@Composable
+private fun GeneralTab(viewModel: SettingsViewModel) {
+    val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
+    val longFormMinutes by viewModel.longFormMinutes.collectAsStateWithLifecycle()
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_covers_title)) },
+        supportingContent = { Text(stringResource(R.string.settings_covers_summary)) },
+        trailingContent = { Switch(checked = showCovers, onCheckedChange = viewModel::setShowCovers) },
+    )
+    LongFormSetting(minutes = longFormMinutes, onChange = viewModel::setLongFormMinutes)
+    CarSetting(viewModel)
 }
 
 private val LONG_FORM_OPTIONS = listOf(5, 10, 20, 30, 0)
@@ -186,9 +130,7 @@ private fun LongFormSetting(minutes: Int, onChange: (Int) -> Unit) {
         supportingContent = { Text(stringResource(R.string.settings_longform_summary)) },
         trailingContent = {
             Box {
-                OutlinedButton(onClick = { menu = true }) {
-                    Text(longFormLabel(minutes))
-                }
+                OutlinedButton(onClick = { menu = true }) { Text(longFormLabel(minutes)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     LONG_FORM_OPTIONS.forEach { option ->
                         DropdownMenuItem(
@@ -234,9 +176,7 @@ private fun CarSetting(viewModel: SettingsViewModel) {
                         PackageManager.PERMISSION_GRANTED
                     if (granted) choosing = true else permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
                 },
-            ) {
-                Text(stringResource(R.string.settings_car_choose))
-            }
+            ) { Text(stringResource(R.string.settings_car_choose)) }
         },
     )
 
@@ -263,9 +203,7 @@ private fun CarSetting(viewModel: SettingsViewModel) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { choosing = false }) {
-                    Text(stringResource(R.string.settings_offline_remove_cancel))
-                }
+                TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.settings_offline_remove_cancel)) }
             },
             dismissButton = {
                 if (car != null) {
@@ -278,5 +216,236 @@ private fun CarSetting(viewModel: SettingsViewModel) {
                 }
             },
         )
+    }
+}
+
+// ---------------------------------------------------------------- On this phone
+
+@Composable
+private fun PhoneTab(viewModel: SettingsViewModel) {
+    val selected by viewModel.localFolders.collectAsStateWithLifecycle()
+    val options by viewModel.localFolderOptions.collectAsStateWithLifecycle()
+    val count by viewModel.localTrackCount.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadLocalFolders() }
+
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_local_library_title)) },
+        supportingContent = { Text(pluralStringResource(R.plurals.track_count, count, count)) },
+        trailingContent = {
+            OutlinedButton(onClick = viewModel::rescanLocal) { Text(stringResource(R.string.settings_local_rescan)) }
+        },
+    )
+    HorizontalDivider()
+    SectionHeader(R.string.settings_local_folders_title, R.string.settings_local_folders_summary)
+    if (options.isEmpty()) {
+        Text(
+            stringResource(R.string.settings_local_folders_none),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+    options.forEach { folder ->
+        val checked = folder.path in selected
+        ListItem(
+            headlineContent = { Text(folder.path.removeSuffix("/")) },
+            supportingContent = { Text(pluralStringResource(R.plurals.track_count, folder.trackCount, folder.trackCount)) },
+            leadingContent = { Checkbox(checked = checked, onCheckedChange = { viewModel.toggleLocalFolder(folder.path) }) },
+            modifier = Modifier.clickable { viewModel.toggleLocalFolder(folder.path) },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- OneDrive
+
+@Composable
+private fun OneDriveTab(viewModel: SettingsViewModel) {
+    val oneDrive by viewModel.oneDrive.collectAsStateWithLifecycle()
+    val oneDriveError by viewModel.oneDriveError.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_onedrive_title)) },
+        supportingContent = {
+            Text(
+                oneDriveError
+                    ?: when (val account = oneDrive) {
+                        is OneDriveAccount.SignedIn -> stringResource(R.string.settings_onedrive_signed_in, account.username)
+                        OneDriveAccount.SignedOut -> stringResource(R.string.settings_onedrive_signed_out)
+                        OneDriveAccount.Unknown -> stringResource(R.string.settings_onedrive_loading)
+                    },
+            )
+        },
+        trailingContent = {
+            when (oneDrive) {
+                is OneDriveAccount.SignedIn -> OutlinedButton(onClick = viewModel::signOutOneDrive) {
+                    Text(stringResource(R.string.settings_onedrive_sign_out))
+                }
+                OneDriveAccount.SignedOut -> OutlinedButton(onClick = { activity?.let(viewModel::signInOneDrive) }) {
+                    Text(stringResource(R.string.settings_onedrive_sign_in))
+                }
+                OneDriveAccount.Unknown -> Unit
+            }
+        },
+    )
+    if (oneDrive !is OneDriveAccount.SignedIn) return
+
+    HorizontalDivider()
+    IndexItem(viewModel)
+    HorizontalDivider()
+    OneDriveFolders(viewModel)
+    HorizontalDivider()
+    OfflineItem(viewModel)
+}
+
+@Composable
+private fun IndexItem(viewModel: SettingsViewModel) {
+    val indexState by viewModel.indexState.collectAsStateWithLifecycle()
+    val count by viewModel.oneDriveTrackCount.collectAsStateWithLifecycle()
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_index_title)) },
+        supportingContent = {
+            Text(
+                when {
+                    indexState.running -> stringResource(R.string.settings_index_running, indexState.found)
+                    indexState.error != null -> stringResource(R.string.settings_index_error, indexState.error.orEmpty())
+                    else -> {
+                        val tracks = pluralStringResource(R.plurals.track_count, count, count)
+                        val last = indexState.lastSyncAt
+                        if (last == null) tracks
+                        else stringResource(R.string.settings_index_done, tracks, DateUtils.getRelativeTimeSpanString(last).toString())
+                    }
+                },
+            )
+        },
+        trailingContent = {
+            OutlinedButton(onClick = viewModel::syncOneDrive, enabled = !indexState.running) {
+                Text(stringResource(R.string.settings_index_refresh))
+            }
+        },
+    )
+}
+
+@Composable
+private fun OneDriveFolders(viewModel: SettingsViewModel) {
+    val folders by viewModel.oneDriveFolders.collectAsStateWithLifecycle()
+    val pickerPath by viewModel.pickerPath.collectAsStateWithLifecycle()
+
+    SectionHeader(R.string.settings_onedrive_folders_title, R.string.settings_onedrive_folders_summary)
+    if (folders.isEmpty()) {
+        ListItem(headlineContent = { Text(stringResource(R.string.settings_onedrive_folders_all)) })
+    }
+    folders.forEach { folder ->
+        ListItem(
+            leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
+            headlineContent = { Text(folder.name) },
+            trailingContent = {
+                IconButton(onClick = { viewModel.removeOneDriveFolder(folder) }) {
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.settings_onedrive_folders_remove))
+                }
+            },
+        )
+    }
+    Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        OutlinedButton(onClick = viewModel::openPicker) { Text(stringResource(R.string.settings_onedrive_folders_add)) }
+    }
+
+    if (pickerPath != null) FolderPicker(viewModel)
+}
+
+@Composable
+private fun FolderPicker(viewModel: SettingsViewModel) {
+    val path by viewModel.pickerPath.collectAsStateWithLifecycle()
+    val folders by viewModel.pickerFolders.collectAsStateWithLifecycle()
+    val loading by viewModel.pickerLoading.collectAsStateWithLifecycle()
+    val error by viewModel.pickerError.collectAsStateWithLifecycle()
+    val current = path?.lastOrNull()
+    val atRoot = (path?.size ?: 1) <= 1
+
+    AlertDialog(
+        onDismissRequest = viewModel::closePicker,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!atRoot) {
+                    IconButton(onClick = viewModel::pickerUp) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.onedrive_up))
+                    }
+                }
+                Text(if (atRoot) stringResource(R.string.onedrive_root) else current?.name.orEmpty(), maxLines = 1)
+            }
+        },
+        text = {
+            Column {
+                if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (!loading && error == null && folders.isEmpty()) {
+                    Text(stringResource(R.string.settings_picker_no_subfolders))
+                }
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                    items(folders, key = { it.id }) { folder ->
+                        ListItem(
+                            leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
+                            headlineContent = { Text(folder.name) },
+                            modifier = Modifier.clickable { viewModel.pickerOpen(folder) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::pickerChoose, enabled = !atRoot) {
+                Text(stringResource(R.string.settings_picker_choose))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = viewModel::closePicker) { Text(stringResource(R.string.settings_offline_remove_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun OfflineItem(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val offlineBytes by viewModel.offlineBytes.collectAsStateWithLifecycle()
+    var confirmRemoval by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { viewModel.refreshOfflineBytes() }
+
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_offline_title)) },
+        supportingContent = {
+            Text(stringResource(R.string.settings_offline_summary, Formatter.formatFileSize(context, offlineBytes)))
+        },
+        trailingContent = {
+            OutlinedButton(onClick = { confirmRemoval = true }, enabled = offlineBytes > 0) {
+                Text(stringResource(R.string.settings_offline_remove_all))
+            }
+        },
+    )
+
+    if (confirmRemoval) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text(stringResource(R.string.settings_offline_remove_title)) },
+            text = { Text(stringResource(R.string.settings_offline_remove_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        viewModel.removeAllOffline()
+                    },
+                ) { Text(stringResource(R.string.settings_offline_remove_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(R.string.settings_offline_remove_cancel)) }
+            },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- Shared
+
+@Composable
+private fun SectionHeader(title: Int, summary: Int) {
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(summary), style = MaterialTheme.typography.bodySmall)
     }
 }

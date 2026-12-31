@@ -31,12 +31,19 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.common.MediaItem
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aneo21.szuflada.MainActivity
 import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.PlaylistRepository
 import io.github.aneo21.szuflada.data.ResumePositionDao
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.data.TrackDao
@@ -74,6 +81,9 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var repository: LibraryRepository
     @Inject lateinit var graph: GraphClient
     @Inject lateinit var equalizerInfo: EqualizerInfo
+    @Inject lateinit var playlistRepository: PlaylistRepository
+
+    private val browser by lazy { LibraryBrowser(this, repository, playlistRepository) }
 
     private var equalizerController: EqualizerController? = null
     @Inject @Named(DOWNLOAD_CACHE) lateinit var downloadCache: Cache
@@ -236,5 +246,106 @@ class PlaybackService : MediaLibraryService() {
             }
             return future
         }
+
+        // --- Browsing, used by Android Auto ---
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            // The "recent" root is for resumption suggestions; resumption is handled by onPlaybackResumption.
+            if (params?.isRecent == true) return Futures.immediateFuture(LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED))
+            return Futures.immediateFuture(LibraryResult.ofItem(this@PlaybackService.browser.root(), params))
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = future {
+            val children = this@PlaybackService.browser.children(parentId)
+                ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+            val from = (page.toLong() * pageSize).coerceAtMost(children.size.toLong()).toInt()
+            val to = (from + pageSize).coerceAtMost(children.size)
+            LibraryResult.ofItemList(ImmutableList.copyOf(children.subList(from, to)), params)
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> = future {
+            val item = resolveItems(listOf(MediaItem.Builder().setMediaId(mediaId).build())).firstOrNull()
+            if (item != null) LibraryResult.ofItem(item, null) else LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = future { resolveItems(mediaItems) }
+
+        /** A track chosen in a folder queues the whole folder and starts at that track. */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = future {
+            val single = mediaItems.singleOrNull()
+            val chosen = single?.mediaId?.let { BrowseIds.parseTrack(it) }
+            val folder = chosen?.first?.let { BrowseIds.parseFolder(it) }
+            if (chosen != null && folder != null) {
+                val tracks = this@PlaybackService.browser.tracksOf(folder)
+                val index = tracks.indexOfFirst { it.id == chosen.second }.coerceAtLeast(0)
+                MediaSession.MediaItemsWithStartPosition(tracks.map { it.toMediaItem() }, index, C.TIME_UNSET)
+            } else {
+                MediaSession.MediaItemsWithStartPosition(resolveItems(mediaItems), startIndex, startPositionMs)
+            }
+        }
+    }
+
+    /**
+     * Turns what a controller sent into playable items. Items from the app itself already have a uri;
+     * Android Auto sends only ids or a voice search query.
+     */
+    private suspend fun resolveItems(items: List<MediaItem>): List<MediaItem> {
+        if (items.all { it.localConfiguration != null }) return items
+        val resolved = mutableListOf<MediaItem>()
+        for (item in items) {
+            val query = item.requestMetadata.searchQuery
+            when {
+                item.localConfiguration != null -> resolved += item
+                query != null -> resolved += browser.search(query).map { it.toMediaItem() }
+                else -> {
+                    val id = BrowseIds.parseTrack(item.mediaId)?.second ?: item.mediaId.toLongOrNull()
+                    val track = id?.let { trackDao.getByIds(listOf(it)).firstOrNull() }
+                    if (track != null) {
+                        resolved += track.toMediaItem()
+                    } else {
+                        BrowseIds.parseFolder(item.mediaId)?.let { folder -> resolved += browser.tracksOf(folder).map { it.toMediaItem() } }
+                    }
+                }
+            }
+        }
+        return resolved
+    }
+
+    /** Runs [block] in the service scope and hands the result to Media3 as a future. */
+    private fun <T> future(block: suspend () -> T): ListenableFuture<T> {
+        val result = SettableFuture.create<T>()
+        scope.launch {
+            try {
+                result.set(block())
+            } catch (e: Exception) {
+                result.setException(e)
+            }
+        }
+        return result
     }
 }

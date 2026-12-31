@@ -18,7 +18,9 @@
 package io.github.aneo21.szuflada
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.Intent
+import android.provider.MediaStore
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,7 +51,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        val openPlayerAtStart = savedInstanceState == null && intent?.action == ACTION_OPEN_PLAYER
+        if (savedInstanceState == null) handleSearch(intent)
+        val openPlayerAtStart = savedInstanceState == null &&
+            (intent?.action == ACTION_OPEN_PLAYER || intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
         setContent {
             SzufladaTheme {
                 SzufladaApp(openPlayerAtStart = openPlayerAtStart, openPlayerRequests = openPlayerRequests)
@@ -60,6 +64,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_OPEN_PLAYER) openPlayerRequests.tryEmit(Unit)
+        if (handleSearch(intent)) openPlayerRequests.tryEmit(Unit)
+    }
+
+    /** Handles "Play ... on Szuflada". Returns true when the intent was such a request. */
+    private fun handleSearch(intent: Intent?): Boolean {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return false
+        playbackConnection.playFromSearch(intent.getStringExtra(SearchManager.QUERY))
+        return true
     }
 
     override fun onStart() {

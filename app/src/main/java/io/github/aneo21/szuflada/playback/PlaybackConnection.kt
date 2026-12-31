@@ -20,6 +20,7 @@ package io.github.aneo21.szuflada.playback
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
@@ -46,7 +47,11 @@ class PlaybackConnection @Inject constructor(
         val pending = MediaController.Builder(context, token).buildAsync()
         future = pending
         pending.addListener(
-            { _controller.value = runCatching { pending.get() }.getOrNull() },
+            {
+                val controller = runCatching { pending.get() }.getOrNull()
+                _controller.value = controller
+                controller?.let { runPendingSearch(it) }
+            },
             ContextCompat.getMainExecutor(context),
         )
     }
@@ -66,6 +71,34 @@ class PlaybackConnection @Inject constructor(
             val index = if (playNext) controller.currentMediaItemIndex + 1 else controller.mediaItemCount
             controller.addMediaItems(index, items)
         }
+    }
+
+    /**
+     * Plays what matches [query] once the player is connected; an empty query resumes playback.
+     * The playback service turns the query into tracks.
+     */
+    fun playFromSearch(query: String?) {
+        pendingSearch = query.orEmpty()
+        connect()
+        _controller.value?.let { runPendingSearch(it) }
+    }
+
+    private var pendingSearch: String? = null
+
+    private fun runPendingSearch(controller: MediaController) {
+        val query = pendingSearch ?: return
+        pendingSearch = null
+        if (query.isBlank()) {
+            if (controller.mediaItemCount == 0) controller.prepare()
+            controller.play()
+            return
+        }
+        val request = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(query).build())
+            .build()
+        controller.setMediaItem(request)
+        controller.prepare()
+        controller.play()
     }
 
     fun disconnect() {

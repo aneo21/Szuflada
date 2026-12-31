@@ -39,6 +39,8 @@ Szuflada to wolne oprogramowanie na licencji GPL-3.0. Kod źródłowy: https://g
 
 Aplikacja nie jest powiązana z firmą Microsoft. OneDrive jest znakiem towarowym Microsoft.
 
+Kontakt: szuflada.app@gmail.com
+
 ## English
 
 **Short description (up to 80 characters):**

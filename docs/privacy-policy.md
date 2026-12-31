@@ -1,12 +1,12 @@
 # Polityka prywatności aplikacji Szuflada
 
-> **Projekt do uzupełnienia przed publikacją.** Pola w nawiasach kwadratowych `[...]` trzeba wypełnić. Tekst opisuje aplikację w obecnej wersji; po zmianach w działaniu aplikacji trzeba go zaktualizować. Nie jest poradą prawną.
+English version: [privacy-policy-en](privacy-policy-en.md)
 
-Ostatnia aktualizacja: [data publikacji]
+Ostatnia aktualizacja: 31 grudnia 2026
 
 ## Kto odpowiada za aplikację
 
-Szufladę rozwija [imię i nazwisko albo nazwa dewelopera z konta Google Play], kontakt: [adres e-mail kontaktowy]. Kod źródłowy jest publiczny: https://github.com/aneo21/Szuflada
+Szufladę rozwija aneo21, kontakt: szuflada.app@gmail.com. Kod źródłowy jest publiczny: https://github.com/aneo21/Szuflada
 
 ## Krótko
 
@@ -50,4 +50,4 @@ O zmianach w tej polityce informujemy, aktualizując tę stronę i datę na gór
 
 ## Kontakt
 
-[adres e-mail kontaktowy]
+szuflada.app@gmail.com

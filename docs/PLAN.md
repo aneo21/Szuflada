@@ -160,10 +160,10 @@ Stan na koniec sesji 31.12.2026: wszystko wypchnięte na GitHub (`main`), na tel
 **Zrobione w tej sesji:** zakładki Biblioteki jako ikony (wszystkie mieszczą się na ekranie, nazwa zakładki w polu wyszukiwania), przeciąganie utworów w playliście, ikony play i "dodaj do kolejki" w widokach albumu, wykonawcy i playlisty, korektor dźwięku.
 
 **Do decyzji**
-- Polityka prywatności: działający adres e-mail kontaktowy (adres noreply z gita nie przyjmuje poczty) i miejsce publikacji (np. GitHub Pages).
+- Włączyć GitHub Pages (Settings → Pages → `main`, `/docs`), żeby opublikować politykę prywatności.
 - Opcjonalnie: sprawdzić na emulatorze, czy logowanie MSAL działa bez `display-mask` (jedyna zależność bez znanej licencji).
 
-**Ustalone:** licencja GPL-3.0-or-later z dodatkowym pozwoleniem z sekcji 7 na łączenie z Google Play services i Microsoft Display Mask (dla MSAL), w nagłówkach plików i w README, według wzoru z FAQ FSF.
+**Ustalone:** adres kontaktowy szuflada.app@gmail.com (polityka prywatności PL i EN gotowe w `docs/`). Licencja GPL-3.0-or-later z dodatkowym pozwoleniem z sekcji 7 na łączenie z Google Play services i Microsoft Display Mask (dla MSAL), w nagłówkach plików i w README, według wzoru z FAQ FSF.
 
 **Następne zadania (proponowana kolejność)**
 1. Test Android Auto w aucie lub w emulatorze DHU (właściciel: tryb dewelopera i "Nieznane źródła" w Android Auto).

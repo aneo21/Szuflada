@@ -47,7 +47,8 @@ Aplikacja zainstalowana ze sklepu jest podpisana kluczem Google, a nie twoim klu
 
 ## 5. Przed publikacją
 
-- Polityka prywatności: uzupełnij `docs/privacy-policy.md` i opublikuj pod stałym adresem (np. GitHub Pages), adres wpisz w Play Console.
+- Polityka prywatności: `docs/privacy-policy.md` (PL) i `docs/privacy-policy-en.md` (EN). Po włączeniu GitHub Pages (repozytorium → Settings → Pages → Deploy from a branch → `main`, folder `/docs`) adresy to:
+  `https://aneo21.github.io/Szuflada/privacy-policy` i `https://aneo21.github.io/Szuflada/privacy-policy-en`. Adres wpisz w Play Console. Adres kontaktowy: szuflada.app@gmail.com.
 - Bezpieczeństwo danych: odpowiedzi w `docs/store/data-safety.md`.
 - Opis i grafiki: `docs/store/listing.md`, ikona `docs/store/play-icon-512.png`.
 - Deklaracja usługi pierwszoplanowej typu `dataSync` (pobieranie offline).

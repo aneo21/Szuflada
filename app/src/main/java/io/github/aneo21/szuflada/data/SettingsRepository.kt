@@ -81,17 +81,20 @@ class SettingsRepository @Inject constructor(
 
     val eqLongForm: Flow<EqPreset> = context.settingsDataStore.data.map { preset(it[EQ_LONG_FORM]) }
 
-    /** The user's own band levels in millibels, one per device band. */
-    val eqCustom: Flow<List<Int>> = context.settingsDataStore.data.map { prefs ->
-        prefs[EQ_CUSTOM].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
-    }
+    /** The user's own band levels in millibels for music, one per device band. */
+    val eqCustomMusic: Flow<List<Int>> = context.settingsDataStore.data.map { levels(it[EQ_CUSTOM]) }
+
+    /** The user's own band levels in millibels for long recordings. */
+    val eqCustomLongForm: Flow<List<Int>> = context.settingsDataStore.data.map { levels(it[EQ_CUSTOM_LONG]) }
+
+    private fun levels(value: String?): List<Int> = value.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
     suspend fun setEqPreset(longForm: Boolean, preset: EqPreset) {
         context.settingsDataStore.edit { it[if (longForm) EQ_LONG_FORM else EQ_MUSIC] = preset.name }
     }
 
-    suspend fun setEqCustom(levels: List<Int>) {
-        context.settingsDataStore.edit { it[EQ_CUSTOM] = levels.joinToString(",") }
+    suspend fun setEqCustom(longForm: Boolean, levels: List<Int>) {
+        context.settingsDataStore.edit { it[if (longForm) EQ_CUSTOM_LONG else EQ_CUSTOM] = levels.joinToString(",") }
     }
 
     private fun preset(name: String?): EqPreset =
@@ -141,7 +144,9 @@ class SettingsRepository @Inject constructor(
         val LOCAL_FOLDERS = stringSetPreferencesKey("local_folders")
         val EQ_MUSIC = stringPreferencesKey("eq_music")
         val EQ_LONG_FORM = stringPreferencesKey("eq_long_form")
+        // Kept for music, as it was the only custom setting at first.
         val EQ_CUSTOM = stringPreferencesKey("eq_custom")
+        val EQ_CUSTOM_LONG = stringPreferencesKey("eq_custom_long")
         val ONEDRIVE_FOLDERS = stringPreferencesKey("onedrive_folders")
     }
 }

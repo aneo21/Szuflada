@@ -76,7 +76,10 @@ class SettingsViewModel @Inject constructor(
     val eqLongForm: StateFlow<EqPreset> = settings.eqLongForm
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EqPreset.NORMAL)
 
-    val eqCustom: StateFlow<List<Int>> = settings.eqCustom
+    val eqCustomMusic: StateFlow<List<Int>> = settings.eqCustomMusic
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val eqCustomLongForm: StateFlow<List<Int>> = settings.eqCustomLongForm
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setEqPreset(longForm: Boolean, preset: EqPreset) {
@@ -84,12 +87,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Stores one band of the user's own setting; the other bands keep their levels. */
-    fun setEqBand(band: Int, levelMb: Int, bandCount: Int) {
+    fun resetEqCustom(longForm: Boolean) {
+        viewModelScope.launch { settings.setEqCustom(longForm, emptyList()) }
+    }
+
+    fun setEqBand(longForm: Boolean, band: Int, levelMb: Int, bandCount: Int) {
         viewModelScope.launch {
-            val levels = settings.eqCustom.first().toMutableList()
+            val current = if (longForm) settings.eqCustomLongForm.first() else settings.eqCustomMusic.first()
+            val levels = current.toMutableList()
             while (levels.size < bandCount) levels += 0
             levels[band] = levelMb
-            settings.setEqCustom(levels)
+            settings.setEqCustom(longForm, levels)
         }
     }
 

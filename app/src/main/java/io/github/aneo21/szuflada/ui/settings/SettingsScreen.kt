@@ -64,6 +64,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -141,50 +146,103 @@ private fun EqualizerSection(viewModel: SettingsViewModel) {
     val availability by viewModel.eqAvailability.collectAsStateWithLifecycle()
     val music by viewModel.eqMusic.collectAsStateWithLifecycle()
     val longForm by viewModel.eqLongForm.collectAsStateWithLifecycle()
-    val custom by viewModel.eqCustom.collectAsStateWithLifecycle()
+    val customMusic by viewModel.eqCustomMusic.collectAsStateWithLifecycle()
+    val customLongForm by viewModel.eqCustomLongForm.collectAsStateWithLifecycle()
 
     SectionHeader(R.string.settings_eq_title, R.string.settings_eq_summary)
     if (availability is EqAvailability.Unsupported) {
         Text(stringResource(R.string.settings_eq_unsupported), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         return
     }
-    EqPresetRow(R.string.settings_eq_music, music) { viewModel.setEqPreset(false, it) }
-    EqPresetRow(R.string.settings_eq_longform, longForm) { viewModel.setEqPreset(true, it) }
+    // The sliders live in a dialog: on the scrolling settings page a vertical swipe would move them.
+    var editing by remember { mutableStateOf<Boolean?>(null) }
+    EqPresetRow(R.string.settings_eq_music, music, onEdit = { editing = false }) { viewModel.setEqPreset(false, it) }
+    EqPresetRow(R.string.settings_eq_longform, longForm, onEdit = { editing = true }) { viewModel.setEqPreset(true, it) }
 
-    if (music != EqPreset.CUSTOM && longForm != EqPreset.CUSTOM) return
-    Text(
-        stringResource(R.string.settings_eq_custom_title),
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-    )
-    when (val state = availability) {
-        is EqAvailability.Ready -> {
-            val bands = state.bands
-            bands.centerHz.forEachIndexed { band, hz ->
-                var level by remember(band, custom) { mutableFloatStateOf(custom.getOrElse(band) { 0 }.toFloat()) }
-                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Text(
-                        stringResource(R.string.settings_eq_band, frequencyLabel(hz), level / 100f),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Slider(
-                        value = level,
-                        onValueChange = { level = it },
-                        onValueChangeFinished = { viewModel.setEqBand(band, level.roundToInt(), bands.centerHz.size) },
-                        valueRange = bands.minMb.toFloat()..bands.maxMb.toFloat(),
-                    )
+    editing?.let { forLongForm ->
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = {
+                Text(stringResource(if (forLongForm) R.string.settings_eq_custom_longform else R.string.settings_eq_custom_music))
+            },
+            text = {
+                CustomBands(availability, if (forLongForm) customLongForm else customMusic) { band, level, count ->
+                    viewModel.setEqBand(forLongForm, band, level, count)
                 }
-            }
-        }
-        else -> Text(stringResource(R.string.settings_eq_unknown), modifier = Modifier.padding(16.dp))
+            },
+            confirmButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.settings_eq_done)) } },
+            dismissButton = {
+                TextButton(onClick = { viewModel.resetEqCustom(forLongForm) }) { Text(stringResource(R.string.settings_eq_reset)) }
+            },
+        )
     }
 }
 
+/**
+ * Vertical sliders, one per band, with the highest frequency on the left and the lowest on the
+ * right. The level is shown above each slider and the frequency below it.
+ */
 @Composable
-private fun EqPresetRow(label: Int, value: EqPreset, onChange: (EqPreset) -> Unit) {
+private fun CustomBands(
+    availability: EqAvailability,
+    levels: List<Int>,
+    onChange: (band: Int, levelMb: Int, bandCount: Int) -> Unit,
+) {
+    val bands = (availability as? EqAvailability.Ready)?.bands
+    if (bands == null) {
+        Text(stringResource(R.string.settings_eq_unknown), modifier = Modifier.padding(16.dp))
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        bands.centerHz.indices.reversed().forEach { band ->
+            var level by remember(band, levels) { mutableFloatStateOf(levels.getOrElse(band) { 0 }.toFloat()) }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(R.string.settings_eq_db, level / 100f), style = MaterialTheme.typography.labelSmall)
+                Slider(
+                    value = level,
+                    onValueChange = { level = it },
+                    onValueChangeFinished = { onChange(band, level.roundToInt(), bands.centerHz.size) },
+                    valueRange = bands.minMb.toFloat()..bands.maxMb.toFloat(),
+                    modifier = Modifier.height(EQ_SLIDER_HEIGHT).vertical(),
+                )
+                Text(frequencyLabel(bands.centerHz[band]), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+private val EQ_SLIDER_HEIGHT = 180.dp
+
+/** Turns a horizontal component upright: its start goes to the bottom, its end to the top. */
+private fun Modifier.vertical(): Modifier = this
+    .graphicsLayer {
+        rotationZ = 270f
+        transformOrigin = TransformOrigin(0f, 0f)
+    }
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(
+            Constraints(
+                minWidth = constraints.minHeight,
+                maxWidth = constraints.maxHeight,
+                minHeight = constraints.minWidth,
+                maxHeight = constraints.maxWidth,
+            ),
+        )
+        layout(placeable.height, placeable.width) { placeable.place(-placeable.width, 0) }
+    }
+@Composable
+private fun EqPresetRow(label: Int, value: EqPreset, onEdit: () -> Unit, onChange: (EqPreset) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(stringResource(label)) },
+        supportingContent = if (value == EqPreset.CUSTOM) {
+            { TextButton(onClick = onEdit) { Text(stringResource(R.string.settings_eq_edit)) } }
+        } else {
+            null
+        },
         trailingContent = {
             Box {
                 OutlinedButton(onClick = { menu = true }) { Text(stringResource(EQ_LABELS.getValue(value))) }
@@ -195,6 +253,7 @@ private fun EqPresetRow(label: Int, value: EqPreset, onChange: (EqPreset) -> Uni
                             onClick = {
                                 menu = false
                                 onChange(preset)
+                                if (preset == EqPreset.CUSTOM) onEdit()
                             },
                         )
                     }

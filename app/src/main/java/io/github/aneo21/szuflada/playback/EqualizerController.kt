@@ -46,13 +46,15 @@ class EqualizerController(
     private var bands: EqBands? = null
     private var musicPreset = EqPreset.NORMAL
     private var longFormPreset = EqPreset.NORMAL
-    private var custom: List<Int> = emptyList()
+    private var customMusic: List<Int> = emptyList()
+    private var customLongForm: List<Int> = emptyList()
     private var thresholdMinutes = DEFAULT_LONG_FORM_MINUTES
 
     fun start() {
         scope.launch { settings.eqMusic.collect { musicPreset = it; apply() } }
         scope.launch { settings.eqLongForm.collect { longFormPreset = it; apply() } }
-        scope.launch { settings.eqCustom.collect { custom = it; apply() } }
+        scope.launch { settings.eqCustomMusic.collect { customMusic = it; apply() } }
+        scope.launch { settings.eqCustomLongForm.collect { customLongForm = it; apply() } }
         scope.launch { settings.longFormMinutes.collect { thresholdMinutes = it; apply() } }
         player.addListener(
             object : Player.Listener {
@@ -96,7 +98,9 @@ class EqualizerController(
     private fun apply() {
         val eq = equalizer ?: return
         val b = bands ?: return
-        val preset = if (isLongForm(currentDurationMs(), thresholdMinutes)) longFormPreset else musicPreset
+        val longForm = isLongForm(currentDurationMs(), thresholdMinutes)
+        val preset = if (longForm) longFormPreset else musicPreset
+        val custom = if (longForm) customLongForm else customMusic
         try {
             if (preset == EqPreset.NORMAL) {
                 eq.enabled = false

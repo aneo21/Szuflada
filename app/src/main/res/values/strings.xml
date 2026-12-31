@@ -127,8 +127,12 @@
     <string name="settings_eq_summary">Sound settings for music and, separately, for long recordings.</string>
     <string name="settings_eq_music">Music</string>
     <string name="settings_eq_longform">Long recordings</string>
-    <string name="settings_eq_custom_title">Custom setting</string>
-    <string name="settings_eq_band">%1$s: %2$+.1f dB</string>
+    <string name="settings_eq_custom_music">Custom setting for music</string>
+    <string name="settings_eq_custom_longform">Custom setting for long recordings</string>
+    <string name="settings_eq_db">%1$+.1f dB</string>
+    <string name="settings_eq_edit">Adjust bands</string>
+    <string name="settings_eq_reset">Reset</string>
+    <string name="settings_eq_done">Done</string>
     <string name="settings_eq_unknown">The bands appear once something has played.</string>
     <string name="settings_eq_unsupported">This phone does not offer an equalizer to apps.</string>
     <string name="eq_normal">Normal</string>

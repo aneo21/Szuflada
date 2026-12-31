@@ -18,6 +18,7 @@
 package io.github.aneo21.szuflada
 
 import android.Manifest
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +30,7 @@ import io.github.aneo21.szuflada.onedrive.OneDriveIndexer
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.ui.theme.SzufladaTheme
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -37,6 +39,9 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var oneDriveIndexer: OneDriveIndexer
     @Inject lateinit var carBluetoothMonitor: CarBluetoothMonitor
 
+    /** Asks the UI to show the player, for example after a tap on the playback notification. */
+    private val openPlayerRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -44,11 +49,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        val openPlayerAtStart = savedInstanceState == null && intent?.action == ACTION_OPEN_PLAYER
         setContent {
             SzufladaTheme {
-                SzufladaApp()
+                SzufladaApp(openPlayerAtStart = openPlayerAtStart, openPlayerRequests = openPlayerRequests)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_PLAYER) openPlayerRequests.tryEmit(Unit)
     }
 
     override fun onStart() {
@@ -66,5 +77,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         if (isFinishing) playbackConnection.disconnect()
         super.onDestroy()
+    }
+
+    companion object {
+        /** Intent action used by the playback notification and the lock screen. */
+        const val ACTION_OPEN_PLAYER = "io.github.aneo21.szuflada.OPEN_PLAYER"
     }
 }

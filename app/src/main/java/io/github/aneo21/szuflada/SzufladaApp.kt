@@ -19,6 +19,7 @@ package io.github.aneo21.szuflada
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.aneo21.szuflada.car.CarModeViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import io.github.aneo21.szuflada.ui.car.CarModeScreen
 import io.github.aneo21.szuflada.ui.library.LibraryScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,8 +68,19 @@ enum class AppDestination(
 private const val TINT_STRENGTH = 0.4f
 
 @Composable
-fun SzufladaApp() {
-    var current by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
+fun SzufladaApp(
+    openPlayerAtStart: Boolean = false,
+    openPlayerRequests: Flow<Unit> = emptyFlow(),
+) {
+    var current by rememberSaveable {
+        mutableStateOf(if (openPlayerAtStart) AppDestination.NOW_PLAYING else AppDestination.LIBRARY)
+    }
+    LaunchedEffect(openPlayerRequests) {
+        openPlayerRequests.collect { current = AppDestination.NOW_PLAYING }
+    }
+    // Back from the player or Settings returns to the library; back in the library leaves the app.
+    // Screens with their own back step (album, folder, open queue) handle it first.
+    BackHandler(enabled = current != AppDestination.LIBRARY) { current = AppDestination.LIBRARY }
     var carMode by rememberSaveable { mutableStateOf(false) }
     // Car mode opened by the car connection closes again when the car disconnects.
     var carModeByConnection by rememberSaveable { mutableStateOf(false) }

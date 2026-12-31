@@ -49,9 +49,19 @@ Kotlin, Jetpack Compose (Material 3), Media3 (ExoPlayer i sesja multimedialna), 
 
 ## Licencja
 
-Kod jest udostępniony na licencji [GNU General Public License v3.0](LICENSE) lub nowszej (GPL-3.0-or-later). Każdy plik źródłowy ma nagłówek licencyjny.
+Kod jest udostępniony na licencji [GNU General Public License v3.0](LICENSE) lub nowszej (GPL-3.0-or-later), z dodatkowym pozwoleniem z sekcji 7 opisanym niżej. Każdy plik źródłowy ma nagłówek licencyjny z tym pozwoleniem.
 
-Biblioteki, z których korzystamy, mają licencje zgodne z GPLv3: Apache 2.0 (AndroidX, Compose, Media3, Room, DataStore, Hilt, Reorderable) oraz MIT.
+### Dodatkowe pozwolenie (sekcja 7 GPLv3)
+
+> If you modify this Program, or any covered work, by linking or combining it with the Google Play services libraries (com.google.android.gms and com.google.android.libraries.identity.googleid) or the Microsoft Display Mask library (com.microsoft.device.display:display-mask), as used by the Microsoft Authentication Library (MSAL), or with modified versions of those libraries, containing parts covered by the terms of their respective licenses, the licensors of this Program grant you additional permission to convey the resulting work.
+
+Po polsku, w skrócie: wolno rozpowszechniać Szufladę połączoną z tymi bibliotekami, choć nie są one wolnym oprogramowaniem. Wiążący jest tekst angielski powyżej. Pozwolenie dotyczy kodu autora; osoby, które dodadzą własne zmiany, mogą (ale nie muszą) objąć nim swój kod.
+
+### Zależności niebędące wolnym oprogramowaniem
+
+Logowanie do OneDrive korzysta z biblioteki Microsoft MSAL (licencja MIT), która dołącza biblioteki Google Play services (licencja Android SDK) i Microsoft Display Mask (bez podanej licencji). To wada: bez nich logowanie do OneDrive nie działa w obecnej wersji. Mile widziane są zmiany, które pozwolą z nich zrezygnować. Pozostałe biblioteki mają licencje Apache 2.0, MIT lub BSD; pełna lista jest w aplikacji: Ustawienia → Ogólne → Licencje open source.
+
+### Nazwa i grafika
 
 Nazwa "Szuflada" i grafika (ikony, logo) nie są objęte tą licencją.
 

@@ -122,4 +122,5 @@
     <string name="playlist_added">Added to %1$s</string>
     <string name="playlist_saved">Saved as %1$s</string>
     <string name="queue_save_playlist">Save as playlist</string>
+    <string name="library_search_in">Search in: %1$s</string>
 </resources>

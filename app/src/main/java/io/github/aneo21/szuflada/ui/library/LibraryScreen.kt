@@ -43,7 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,12 +66,13 @@ import io.github.aneo21.szuflada.R
 import io.github.aneo21.szuflada.data.TrackEntity
 import io.github.aneo21.szuflada.ui.onedrive.OneDriveTab
 
-private enum class LibraryTab(val label: Int) {
-    TRACKS(R.string.library_tab_tracks),
-    ALBUMS(R.string.library_tab_albums),
-    ARTISTS(R.string.library_tab_artists),
-    PLAYLISTS(R.string.library_tab_playlists),
-    ONEDRIVE(R.string.library_tab_onedrive),
+/** Library tabs are shown as icons so that all five fit; [label] names them for screen readers and search. */
+private enum class LibraryTab(val label: Int, val icon: Int) {
+    TRACKS(R.string.library_tab_tracks, R.drawable.ic_music_note),
+    ALBUMS(R.string.library_tab_albums, R.drawable.ic_album),
+    ARTISTS(R.string.library_tab_artists, R.drawable.ic_person),
+    PLAYLISTS(R.string.library_tab_playlists, R.drawable.ic_queue_music),
+    ONEDRIVE(R.string.library_tab_onedrive, R.drawable.ic_cloud),
 }
 
 @Composable
@@ -131,17 +132,17 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::onQueryChange,
-                label = { Text(stringResource(R.string.library_search)) },
+                label = { Text(stringResource(R.string.library_search_in, stringResource(LibraryTab.entries[tab].label))) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+        PrimaryTabRow(selectedTabIndex = tab) {
             LibraryTab.entries.forEach { entry ->
                 Tab(
                     selected = tab == entry.ordinal,
                     onClick = { viewModel.tab.value = entry.ordinal },
-                    text = { Text(stringResource(entry.label)) },
+                    icon = { Icon(painterResource(entry.icon), contentDescription = stringResource(entry.label)) },
                 )
             }
         }

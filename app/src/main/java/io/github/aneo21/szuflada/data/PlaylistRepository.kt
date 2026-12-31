@@ -49,4 +49,6 @@ class PlaylistRepository @Inject constructor(
     suspend fun delete(playlistId: Long) = dao.delete(playlistId)
 
     suspend fun removeEntry(itemId: Long) = dao.removeItem(itemId)
+
+    suspend fun reorder(itemIds: List<Long>) = dao.reorder(itemIds)
 }

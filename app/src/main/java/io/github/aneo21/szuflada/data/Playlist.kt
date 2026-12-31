@@ -120,6 +120,15 @@ abstract class PlaylistDao {
     @Query("DELETE FROM playlist_items WHERE id = :itemId")
     abstract suspend fun removeItem(itemId: Long)
 
+    @Query("UPDATE playlist_items SET position = :position WHERE id = :itemId")
+    protected abstract suspend fun setPosition(itemId: Long, position: Int)
+
+    /** Stores [itemIds] as the new order of a playlist. */
+    @Transaction
+    open suspend fun reorder(itemIds: List<Long>) {
+        itemIds.forEachIndexed { position, id -> setPosition(id, position) }
+    }
+
     /** Adds [trackIds] at the end of the playlist, in this order. */
     @Transaction
     open suspend fun append(playlistId: Long, trackIds: List<Long>) {

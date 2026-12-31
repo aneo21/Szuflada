@@ -155,6 +155,11 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch { playlistRepository.removeEntry(entry.itemId) }
     }
 
+    /** Saves the order the user dragged the playlist into. */
+    fun savePlaylistOrder(entries: List<PlaylistEntry>) {
+        viewModelScope.launch { playlistRepository.reorder(entries.map { it.itemId }) }
+    }
+
     fun enqueuePlaylist(id: Long, playNext: Boolean) {
         viewModelScope.launch { enqueue(playlistRepository.tracksOf(id), playNext) }
     }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -38,9 +39,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
 import io.github.aneo21.szuflada.ui.common.NameDialog
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 internal fun PlaylistsTab(viewModel: LibraryViewModel) {
@@ -161,19 +166,45 @@ internal fun PlaylistDetail(selection: LibrarySelection.Playlist, viewModel: Lib
         if (entries.isEmpty()) {
             Text(stringResource(R.string.playlist_empty), modifier = Modifier.padding(16.dp))
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(entries, key = { _, entry -> entry.itemId }) { index, entry ->
-                ListItem(
-                    headlineContent = { Text(entry.track.title) },
-                    supportingContent = entry.track.artist?.let { artist -> { Text(artist) } },
-                    trailingContent = {
-                        RowMenu(
-                            onEnqueue = { next -> viewModel.enqueue(listOf(entry.track), next) },
-                            onRemove = { viewModel.removeFromPlaylist(entry) },
+        // A local copy follows the finger while dragging; the order is saved when the drag ends.
+        var ordered by remember { mutableStateOf(entries) }
+        var dragging by remember { mutableStateOf(false) }
+        LaunchedEffect(entries) { if (!dragging) ordered = entries }
+        val listState = rememberLazyListState()
+        val reorderable = rememberReorderableLazyListState(listState) { from, to ->
+            ordered = ordered.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        }
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            itemsIndexed(ordered, key = { _, entry -> entry.itemId }) { index, entry ->
+                ReorderableItem(reorderable, key = entry.itemId) { isDragging ->
+                    Surface(shadowElevation = if (isDragging) 4.dp else 0.dp) {
+                        ListItem(
+                            headlineContent = { Text(entry.track.title) },
+                            supportingContent = entry.track.artist?.let { artist -> { Text(artist) } },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RowMenu(
+                                        onEnqueue = { next -> viewModel.enqueue(listOf(entry.track), next) },
+                                        onRemove = { viewModel.removeFromPlaylist(entry) },
+                                    )
+                                    IconButton(
+                                        onClick = {},
+                                        modifier = Modifier.draggableHandle(
+                                            onDragStarted = { dragging = true },
+                                            onDragStopped = {
+                                                dragging = false
+                                                viewModel.savePlaylistOrder(ordered)
+                                            },
+                                        ),
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_drag_handle), stringResource(R.string.queue_reorder))
+                                    }
+                                }
+                            },
+                            modifier = Modifier.clickable { viewModel.play(ordered.map { it.track }, index) },
                         )
-                    },
-                    modifier = Modifier.clickable { viewModel.play(tracks, index) },
-                )
+                    }
+                }
             }
         }
     }

@@ -21,6 +21,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.OneDriveFolder
+import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.onedrive.DriveItem
 import io.github.aneo21.szuflada.onedrive.GraphClient
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
@@ -71,7 +73,11 @@ class OneDriveBrowserViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val playbackConnection: PlaybackConnection,
     private val offlineRepository: OfflineRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
+
+    /** Folders chosen for the library. When there are any, the top level shows only them. */
+    private var libraryFolders: List<OneDriveFolder> = emptyList()
 
     private val _state = MutableStateFlow(BrowserState())
     val state: StateFlow<BrowserState> = _state.asStateFlow()
@@ -103,15 +109,17 @@ class OneDriveBrowserViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             runCatching { auth.initialize() }.onFailure { error -> fail(error) }
-            auth.account.collect { account ->
-                if (account is OneDriveAccount.SignedIn) {
-                    _state.value = BrowserState()
-                    load(null)
-                } else {
-                    loadJob?.cancel()
-                    _state.value = BrowserState()
+            combine(auth.account, settings.oneDriveFolders) { account, folders -> account to folders }
+                .collect { (account, folders) ->
+                    libraryFolders = folders
+                    if (account is OneDriveAccount.SignedIn) {
+                        _state.value = BrowserState()
+                        load(null)
+                    } else {
+                        loadJob?.cancel()
+                        _state.value = BrowserState()
+                    }
                 }
-            }
         }
     }
 
@@ -187,6 +195,15 @@ class OneDriveBrowserViewModel @Inject constructor(
 
     private fun load(folderId: String?) {
         loadJob?.cancel()
+        if (folderId == null && libraryFolders.isNotEmpty()) {
+            // The top level lists the library folders; their content comes from OneDrive as usual.
+            val items = libraryFolders.map {
+                DriveItem(it.id, it.name, isFolder = true, isAudio = false, title = null, artist = null,
+                    album = null, durationMs = 0, trackNumber = 0)
+            }.sortedBy { it.name.lowercase() }
+            _state.update { it.copy(items = items, loading = false, error = null, coverId = null) }
+            return
+        }
         _state.update { it.copy(loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {

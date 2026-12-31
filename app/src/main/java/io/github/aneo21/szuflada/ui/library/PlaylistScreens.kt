@@ -19,7 +19,6 @@ package io.github.aneo21.szuflada.ui.library
 
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -146,23 +144,11 @@ internal fun PlaylistDetail(selection: LibrarySelection.Playlist, viewModel: Lib
                 }
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Button(onClick = { viewModel.play(tracks, 0) }, enabled = tracks.isNotEmpty()) {
-                Text(stringResource(R.string.library_play_all))
-            }
-            OutlinedButton(
-                onClick = {
-                    viewModel.enqueue(tracks, false)
-                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
-                },
-                enabled = tracks.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.menu_add_to_queue))
-            }
-        }
+        DetailActions(
+            enabled = tracks.isNotEmpty(),
+            onPlay = { viewModel.play(tracks, 0) },
+            onEnqueue = { viewModel.enqueue(tracks, false) },
+        )
         if (entries.isEmpty()) {
             Text(stringResource(R.string.playlist_empty), modifier = Modifier.padding(16.dp))
         }

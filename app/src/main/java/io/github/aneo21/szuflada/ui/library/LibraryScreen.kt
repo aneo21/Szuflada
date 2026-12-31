@@ -39,6 +39,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -223,27 +227,11 @@ private fun SelectionDetail(
                 modifier = Modifier.weight(1f),
             )
         }
-        val context = LocalContext.current
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Button(
-                onClick = { viewModel.play(tracks, 0) },
-                enabled = tracks.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.library_play_all))
-            }
-            OutlinedButton(
-                onClick = {
-                    viewModel.enqueue(tracks, false)
-                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
-                },
-                enabled = tracks.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.menu_add_to_queue))
-            }
-        }
+        DetailActions(
+            enabled = tracks.isNotEmpty(),
+            onPlay = { viewModel.play(tracks, 0) },
+            onEnqueue = { viewModel.enqueue(tracks, false) },
+        )
         TrackList(
             tracks,
             showAlbum = selection is LibrarySelection.Artist,
@@ -333,6 +321,36 @@ internal fun RowMenu(
                     },
                 )
             }
+        }
+    }
+}
+
+/** Play and "add to queue" for an album, artist or playlist, as icon buttons. */
+@Composable
+internal fun DetailActions(enabled: Boolean, onPlay: () -> Unit, onEnqueue: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        FilledIconButton(onClick = onPlay, enabled = enabled, modifier = Modifier.size(56.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_play_arrow),
+                stringResource(R.string.library_play_all),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        OutlinedIconButton(
+            onClick = {
+                onEnqueue()
+                Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
+            },
+            enabled = enabled,
+            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_playlist_add), stringResource(R.string.menu_add_to_queue))
         }
     }
 }

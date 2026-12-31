@@ -152,3 +152,35 @@ Buy Me a Coffee:
 - Nazwa: Szuflada (zmieniona z Parro Player po sprawdzeniu UPRP: brak znaku w klasie 9, w klasie 41 jest `Szuflada Wspomnień` Z.540568). Do sprawdzenia: EUIPO, Google Play, GitHub, domena.
 - Adres strony projektu, na której będzie link do Buy Me a Coffee.
 - Czy zostawić `minSdk 34`.
+
+## Na następną sesję
+
+Stan na koniec sesji 31.12.2026: wszystko wypchnięte na GitHub (`main`), na telefonie zainstalowana wersja debug.
+
+**Do decyzji**
+- Zakładki Biblioteki nie mieszczą się na ekranie (Utwory, Albumy, Wykonawcy, Playlisty, OneDrive), pasek się przewija i OneDrive jest na starcie niewidoczny. Opcje: (a) ikony zamiast napisów, (b) przeglądarka OneDrive jako osobny przycisk w nagłówku Biblioteki (rekomendacja), (c) krótsze nazwy, np. "Artyści".
+
+**Następne zadania (proponowana kolejność)**
+1. Rozwiązanie problemu zakładek (po decyzji).
+2. Zmiana kolejności w playliście przeciąganiem (jak w kolejce).
+3. Equalizer (gotowe ustawienia, np. "Mowa" dla audiobooków).
+4. Android Auto.
+5. Przygotowanie do Google Play: klucz wydania poza repozytorium, `msal_config.json` i skrót podpisu dla wydania w `src/release`, drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji open source, zrzuty ekranu i baner 1024 x 500, sprawdzenie nazwy w EUIPO i Google Play, licencja `display-mask`.
+
+**Drobiazgi**
+- Wstecz w zakładkach Albumy, Wykonawcy, Playlisty i OneDrive mógłby najpierw wracać do Utworów.
+- Komunikat, gdy logowanie do OneDrive wygaśnie.
+- Okładki folderów OneDrive bez sieci (pobrane pliki).
+- Zgoda na powiadomienia jest pytana przy każdym starcie, dopóki nie zostanie udzielona.
+- Albumy o tej samej nazwie od różnych wykonawców łączą się w jeden.
+- Źle zakodowane polskie znaki w starych tagach ID3 (np. "czê.æ") - ewentualna automatyczna poprawka, do decyzji.
+- Ręczne oznaczanie folderu jako audiobook.
+
+**Do sprawdzenia przez właściciela**
+- Tryb samochodowy po połączeniu z autem (Bluetooth) - test w aucie.
+- Dodanie i usunięcie folderu OneDrive w Ustawieniach z ponownym indeksem.
+- Wygląd ikony aplikacji na ekranie głównym.
+
+**Przydatne polecenia**
+- Test wersji release z kluczem debug: `gradlew :app:assembleRelease -PreleaseWithDebugKey`, potem `adb install -r app\build\outputs\apk\release\app-release.apk`.
+- Ikony z logo: `powershell -ExecutionPolicy Bypass -File tools\make-icons.ps1` (z `-Preview` podgląd).

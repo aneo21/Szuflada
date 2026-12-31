@@ -29,7 +29,6 @@ import com.microsoft.identity.client.PublicClientApplication
 import com.microsoft.identity.client.SignInParameters
 import com.microsoft.identity.client.exception.MsalException
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.aneo21.szuflada.R
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -70,7 +69,7 @@ class OneDriveAuth @Inject constructor(
             val created = suspendCancellableCoroutine { continuation ->
                 PublicClientApplication.createSingleAccountPublicClientApplication(
                     context,
-                    R.raw.msal_config,
+                    writeMsalConfig(context),
                     object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
                         override fun onCreated(application: ISingleAccountPublicClientApplication) {
                             continuation.resume(application)

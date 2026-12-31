@@ -17,6 +17,10 @@ reorderable = "3.0.0"
 palette = "1.1.0"
 msal = "8.7.1"
 gson = "2.13.2"
+# The UI library 13.1.x is the last one built with Kotlin 2.2, which this project uses (14+ needs 2.3).
+# The Gradle plugin only generates the licence list at build time; 15.x is the first that supports AGP 9.
+aboutlibraries = "13.1.0"
+aboutlibrariesPlugin = "15.3.0"
 room = "2.8.5"
 
 [libraries]
@@ -56,8 +60,11 @@ microsoft-msal = { group = "com.microsoft.identity.client", name = "msal", versi
 
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 
+aboutlibraries-compose-m3 = { group = "com.mikepenz", name = "aboutlibraries-compose-m3", version.ref = "aboutlibraries" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutlibrariesPlugin" }

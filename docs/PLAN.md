@@ -47,7 +47,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 5 | Offline z OneDrive i własny tryb samochodowy | Zrobiony: pobieranie offline (pliki i foldery), tryb samochodowy włączany ręcznie z ekranu Odtwarzanie. Automatyczne włączanie po połączeniu z wybranym autem przez Bluetooth (tylko gdy aplikacja jest otwarta) zrobione, do sprawdzenia w aucie |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Częściowo: okładki, Ustawienia, długie nagrania (pozycja dla każdego pliku, prędkość, skoki 15/30 s, timer uśpienia). Playlisty zrobione (zakładka, dodawanie z menu, zapis kolejki, usuwanie, zmiana nazwy). Zmiana kolejności w playliście przeciąganiem zrobiona. Korektor dźwięku zrobiony (Normalny, Mowa, Więcej basu, Więcej sopranów, Własny z suwakami; osobno dla muzyki i długich nagrań). Do zrobienia: ręczne oznaczanie audiobooków |
 | 7 | Android Auto | Kod gotowy: drzewo przeglądania (Playlisty, Albumy, Wykonawcy, Utwory), wybór utworu gra cały folder, wyszukiwanie głosowe, polecenie Asystenta "odtwórz ... w Szufladzie". Do sprawdzenia w aucie lub w emulatorze DHU |
-| 8 | Publikacja w Google Play | W toku: wersja release z R8 przetestowana na telefonie (podpis kluczem debug, `-PreleaseWithDebugKey`). Do zrobienia: klucz wydania, `msal_config.json` i skrót podpisu dla wydania (osobny plik w `src/release`), drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji, grafiki sklepu |
+| 8 | Publikacja w Google Play | W toku: wersja release z R8 działa, ekran licencji open source, konfiguracja MSAL generowana przy starcie ze skrótu podanego przy budowaniu, podpis wydania z `keystore.properties` (instrukcja w `docs/RELEASE.md`), projekty polityki prywatności, Data Safety i opisu sklepu w `docs/`. Do zrobienia: klucz do przesyłania, pierwsze przesłanie, skrót klucza Google w Azure, publikacja polityki prywatności, grafiki sklepu |
 
 ## Co jest zrobione
 
@@ -159,9 +159,13 @@ Stan na koniec sesji 31.12.2026: wszystko wypchnięte na GitHub (`main`), na tel
 
 **Zrobione w tej sesji:** zakładki Biblioteki jako ikony (wszystkie mieszczą się na ekranie, nazwa zakładki w polu wyszukiwania), przeciąganie utworów w playliście, ikony play i "dodaj do kolejki" w widokach albumu, wykonawcy i playlisty, korektor dźwięku.
 
+**Do decyzji**
+- Licencje: MSAL dociąga 8 zamkniętych bibliotek Google Play Services (licencja Android SDK) i bibliotekę `display-mask` Microsoftu bez podanej licencji. Opcje: (a) dodać do licencji wyjątek z sekcji 7 GPLv3, który pozwala łączyć Szufladę z tymi bibliotekami (autor jest jedynym właścicielem praw, rekomendacja), (b) spróbować wyłączyć te biblioteki z MSAL (ryzyko, wymaga testu logowania od zera).
+- Polityka prywatności: adres e-mail kontaktowy i miejsce publikacji (np. GitHub Pages).
+
 **Następne zadania (proponowana kolejność)**
-1. Android Auto.
-2. Przygotowanie do Google Play: klucz wydania poza repozytorium, `msal_config.json` i skrót podpisu dla wydania w `src/release`, drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji open source, zrzuty ekranu i baner 1024 x 500, sprawdzenie nazwy w EUIPO i Google Play, licencja `display-mask`.
+1. Test Android Auto w aucie lub w emulatorze DHU (właściciel: tryb dewelopera i "Nieznane źródła" w Android Auto).
+2. Dokończenie przygotowania do Google Play: klucz wydania poza repozytorium, `msal_config.json` i skrót podpisu dla wydania w `src/release`, drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji open source, zrzuty ekranu i baner 1024 x 500, sprawdzenie nazwy w EUIPO i Google Play, licencja `display-mask`.
 
 **Drobiazgi**
 - Wstecz w zakładkach Albumy, Wykonawcy, Playlisty i OneDrive mógłby najpierw wracać do Utworów.

@@ -142,4 +142,7 @@
     <string name="eq_bass">Więcej basu</string>
     <string name="eq_treble">Więcej sopranów</string>
     <string name="eq_custom">Własny</string>
+    <string name="settings_licenses_title">Licencje open source</string>
+    <string name="settings_licenses_summary">Szuflada i biblioteki, z których korzysta</string>
+    <string name="settings_licenses_app">Szuflada to wolne oprogramowanie na licencji GNU General Public License v3.0 lub nowszej. Kod źródłowy: https://github.com/aneo21/Szuflada. Poniższe biblioteki mają własne licencje.</string>
 </resources>

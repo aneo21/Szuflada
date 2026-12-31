@@ -140,4 +140,7 @@
     <string name="eq_bass">More bass</string>
     <string name="eq_treble">More treble</string>
     <string name="eq_custom">Custom</string>
+    <string name="settings_licenses_title">Open source licences</string>
+    <string name="settings_licenses_summary">Szuflada and the libraries it uses</string>
+    <string name="settings_licenses_app">Szuflada is free software under the GNU General Public License v3.0 or later. Source code: https://github.com/aneo21/Szuflada. The libraries below keep their own licences.</string>
 </resources>

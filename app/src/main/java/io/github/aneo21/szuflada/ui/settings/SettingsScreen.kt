@@ -131,6 +131,14 @@ private fun GeneralTab(viewModel: SettingsViewModel) {
     CarSetting(viewModel)
     HorizontalDivider()
     EqualizerSection(viewModel)
+    HorizontalDivider()
+    var licenses by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_licenses_title)) },
+        supportingContent = { Text(stringResource(R.string.settings_licenses_summary)) },
+        modifier = Modifier.clickable { licenses = true },
+    )
+    if (licenses) LicensesDialog(onClose = { licenses = false })
 }
 
 private val EQ_LABELS = mapOf(

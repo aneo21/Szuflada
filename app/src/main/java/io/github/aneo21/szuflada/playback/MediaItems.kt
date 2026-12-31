@@ -23,6 +23,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.data.TrackEntity
+import io.github.aneo21.szuflada.onedrive.oneDriveCoverUri
 import io.github.aneo21.szuflada.onedrive.oneDriveUri
 import java.util.concurrent.atomic.AtomicLong
 
@@ -43,7 +44,12 @@ fun TrackEntity.toMediaItem(): MediaItem = MediaItem.Builder()
             .setArtist(artist)
             .setAlbumTitle(album)
             .setDurationMs(durationMs.takeIf { it > 0 })
-            .setArtworkUri(if (sourceType == SourceType.LOCAL) sourceId.toUri() else null)
+            .setArtworkUri(
+                when (sourceType) {
+                    SourceType.LOCAL -> sourceId.toUri()
+                    SourceType.ONEDRIVE -> artworkSourceId?.let { oneDriveCoverUri(it) }
+                },
+            )
             .setExtras(Bundle().apply { putLong(QUEUE_UID_KEY, nextUid.getAndIncrement()) })
             .build(),
     )

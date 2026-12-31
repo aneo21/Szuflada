@@ -22,7 +22,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TrackEntity::class, FolderMemberEntity::class, ResumePosition::class], version = 4)
+@Database(entities = [TrackEntity::class, FolderMemberEntity::class, ResumePosition::class], version = 5)
 abstract class SzufladaDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 
@@ -55,5 +55,14 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
             "CREATE TABLE IF NOT EXISTS `resume_positions` (`trackId` INTEGER NOT NULL, " +
                 "`positionMs` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`))",
         )
+    }
+}
+
+/** Adds the folder, the folder cover and the "tags read" flag to tracks. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tracks ADD COLUMN folderId TEXT")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN artworkSourceId TEXT")
+        db.execSQL("ALTER TABLE tracks ADD COLUMN tagged INTEGER NOT NULL DEFAULT 0")
     }
 }

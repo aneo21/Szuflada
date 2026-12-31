@@ -53,6 +53,16 @@ class LibraryRepository @Inject constructor(
 
     fun countOf(type: SourceType): Flow<Int> = trackDao.observeCount(type)
 
+    suspend fun saveTags(id: Long, title: String?, artist: String?, album: String?, durationMs: Long, trackNumber: Int) =
+        trackDao.saveTags(id, title, artist, album, durationMs, trackNumber)
+
+    suspend fun folderArtwork(folderId: String): String? = trackDao.folderArtwork(folderId)
+
+    suspend fun setFolderArtwork(folderId: String, imageId: String) = trackDao.setFolderArtwork(folderId, imageId)
+
+    suspend fun clearArtwork(imageIds: Collection<String>) =
+        imageIds.toList().chunked(500).forEach { trackDao.clearArtwork(it) }
+
     suspend fun deleteTracks(type: SourceType, sourceIds: Collection<String>) {
         sourceIds.toList().chunked(500).forEach { trackDao.deleteBySourceIds(type, it) }
     }
@@ -83,8 +93,10 @@ class LibraryRepository @Inject constructor(
         if (tracks.isEmpty()) return emptyList()
         return database.withTransaction {
             val type = tracks.first().sourceType
-            val existing = trackDao.keysFor(type).associate { it.sourceId to it.id }
-            trackDao.upsert(tracks.map { it.copy(id = existing[it.sourceId] ?: 0) })
+            val existing = tracks.map { it.sourceId }.chunked(500)
+                .flatMap { trackDao.getBySourceIds(type, it) }
+                .associateBy { it.sourceId }
+            trackDao.upsert(tracks.map { mergeWith(it, existing[it.sourceId]) })
             val saved = tracks.map { it.sourceId }.chunked(500)
                 .flatMap { trackDao.getBySourceIds(type, it) }
                 .associateBy { it.sourceId }
@@ -98,12 +110,38 @@ class LibraryRepository @Inject constructor(
     /** Makes [scanned] the complete set of tracks of [type]. Ids of tracks that stay are kept. */
     suspend fun replaceSource(type: SourceType, scanned: List<TrackEntity>) {
         database.withTransaction {
-            val existing = trackDao.keysFor(type).associate { it.sourceId to it.id }
-            trackDao.upsert(scanned.map { it.copy(id = existing[it.sourceId] ?: 0) })
+            val existing = trackDao.allOf(type).associateBy { it.sourceId }
+            trackDao.upsert(scanned.map { mergeWith(it, existing[it.sourceId]) })
             val current = scanned.mapTo(HashSet()) { it.sourceId }
             existing.filterKeys { it !in current }.values
+                .map { it.id }
                 .chunked(500)
                 .forEach { trackDao.deleteByIds(it) }
         }
     }
+}
+
+/**
+ * Prepares [new] for saving over [old]. The database id stays. When the tags of the file were read
+ * during playback, they win over what the index or the file name says. Folder and cover are kept
+ * when the new data does not know them.
+ */
+internal fun mergeWith(new: TrackEntity, old: TrackEntity?): TrackEntity = when {
+    old == null -> new
+    old.tagged -> new.copy(
+        id = old.id,
+        title = old.title,
+        artist = old.artist ?: new.artist,
+        album = old.album ?: new.album,
+        durationMs = if (old.durationMs > 0) old.durationMs else new.durationMs,
+        trackNumber = if (old.trackNumber > 0) old.trackNumber else new.trackNumber,
+        tagged = true,
+        folderId = new.folderId ?: old.folderId,
+        artworkSourceId = new.artworkSourceId ?: old.artworkSourceId,
+    )
+    else -> new.copy(
+        id = old.id,
+        folderId = new.folderId ?: old.folderId,
+        artworkSourceId = new.artworkSourceId ?: old.artworkSourceId,
+    )
 }

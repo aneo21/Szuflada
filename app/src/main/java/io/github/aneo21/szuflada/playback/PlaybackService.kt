@@ -34,10 +34,12 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.aneo21.szuflada.data.LibraryRepository
 import io.github.aneo21.szuflada.data.ResumePositionDao
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.data.TrackDao
 import io.github.aneo21.szuflada.offline.DOWNLOAD_CACHE
+import io.github.aneo21.szuflada.onedrive.GraphClient
 import io.github.aneo21.szuflada.offline.UPSTREAM
 import javax.inject.Inject
 import javax.inject.Named
@@ -67,6 +69,8 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var trackDao: TrackDao
     @Inject lateinit var resumePositions: ResumePositionDao
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var repository: LibraryRepository
+    @Inject lateinit var graph: GraphClient
     @Inject @Named(DOWNLOAD_CACHE) lateinit var downloadCache: Cache
     @Inject @Named(UPSTREAM) lateinit var upstream: DataSource.Factory
 
@@ -99,8 +103,9 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         LongFormManager(player, scope, resumePositions, settings).start()
+        TagLearner(player, scope, repository).start()
         session = MediaLibrarySession.Builder(this, player, SessionCallback())
-            .setBitmapLoader(SzufladaBitmapLoader(this))
+            .setBitmapLoader(SzufladaBitmapLoader(this, graph))
             .build()
 
         player.addListener(object : Player.Listener {

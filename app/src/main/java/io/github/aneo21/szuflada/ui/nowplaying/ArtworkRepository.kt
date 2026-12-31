@@ -25,6 +25,8 @@ import android.util.Size
 import androidx.core.net.toUri
 import androidx.palette.graphics.Palette
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.aneo21.szuflada.onedrive.GraphClient
+import io.github.aneo21.szuflada.onedrive.ONEDRIVE_SCHEME
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,7 @@ class Artwork(val bitmap: Bitmap, val dominantColor: Int?)
 @Singleton
 class ArtworkRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val graph: GraphClient,
 ) {
     private val cache = LruCache<String, Artwork>(CACHE_SIZE)
 
@@ -67,6 +70,12 @@ class ArtworkRepository @Inject constructor(
     /** Returns null when the file has no cover or it cannot be read. */
     suspend fun load(uri: String): Artwork? = withContext(Dispatchers.IO) {
         cache.get(uri)?.let { return@withContext it }
+        val parsed = uri.toUri()
+        if (parsed.scheme == ONEDRIVE_SCHEME) {
+            val imageId = parsed.lastPathSegment ?: return@withContext null
+            val bytes = runCatching { graph.coverBytes(imageId) }.getOrNull() ?: return@withContext null
+            return@withContext decode(uri, bytes)
+        }
         runCatching {
             val bitmap = context.contentResolver.loadThumbnail(
                 uri.toUri(),

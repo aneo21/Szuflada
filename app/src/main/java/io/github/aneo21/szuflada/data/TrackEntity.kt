@@ -39,4 +39,10 @@ data class TrackEntity(
     val durationMs: Long,
     /** MediaStore value: disc * 1000 + track, so plain sorting keeps disc order. */
     @ColumnInfo(defaultValue = "0") val trackNumber: Int = 0,
+    /** OneDrive folder that holds the file. */
+    val folderId: String? = null,
+    /** OneDrive id of an image in the same folder that serves as the cover. */
+    val artworkSourceId: String? = null,
+    /** True once title, artist and album were read from the file tags during playback. */
+    @ColumnInfo(defaultValue = "0") val tagged: Boolean = false,
 )

@@ -32,6 +32,10 @@ const val ONEDRIVE_SCHEME = "onedrive"
 fun oneDriveUri(itemId: String): Uri =
     Uri.Builder().scheme(ONEDRIVE_SCHEME).authority("item").appendPath(itemId).build()
 
+/** The uri of a OneDrive image used as a cover. Loaded through [GraphClient.coverBytes]. */
+fun oneDriveCoverUri(imageId: String): Uri =
+    Uri.Builder().scheme(ONEDRIVE_SCHEME).authority("cover").appendPath(imageId).build()
+
 /** Replaces `onedrive://item/<id>` with a fresh download link. Runs on the player loading thread. */
 @OptIn(UnstableApi::class)
 class OneDriveDataSourceResolver(private val graph: GraphClient) : ResolvingDataSource.Resolver {

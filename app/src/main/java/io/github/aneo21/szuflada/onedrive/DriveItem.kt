@@ -24,6 +24,10 @@ import io.github.aneo21.szuflada.data.SourceType
 import io.github.aneo21.szuflada.data.TrackEntity
 
 private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "m4b", "aac", "flac", "ogg", "opus", "wav")
+private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
+
+/** Usual names of a cover image stored next to the music, without the extension. */
+private val COVER_NAMES = listOf("cover", "folder", "front", "album", "albumart", "albumartlarge")
 
 /** A folder or file in OneDrive, reduced to what the app needs. */
 data class DriveItem(
@@ -39,7 +43,20 @@ data class DriveItem(
     val trackNumber: Int,
     /** Set for items that a delta query reports as removed. */
     val deleted: Boolean = false,
+    val parentId: String? = null,
+    val isImage: Boolean = false,
 )
+
+fun isCoverName(name: String): Boolean = name.substringBeforeLast('.').lowercase() in COVER_NAMES
+
+/** The image of a folder to use as its cover: a usual cover name first, else the first image by name. */
+fun pickCover(images: List<DriveItem>): DriveItem? {
+    val candidates = images.filter { it.isImage }
+    return candidates
+        .filter { isCoverName(it.name) }
+        .minByOrNull { COVER_NAMES.indexOf(it.name.substringBeforeLast('.').lowercase()) }
+        ?: candidates.minByOrNull { it.name.lowercase() }
+}
 
 data class ChildrenPage(val items: List<DriveItem>, val nextLink: String?, val deltaLink: String? = null)
 
@@ -74,6 +91,8 @@ fun parseChildren(json: String): ChildrenPage {
             durationMs = audio?.number("duration") ?: 0L,
             trackNumber = ((audio?.number("disc") ?: 0L) * 1000 + (audio?.number("track") ?: 0L)).toInt(),
             deleted = deleted,
+            parentId = item.get("parentReference")?.objectOrNull()?.string("id"),
+            isImage = !deleted && file != null && (mime.startsWith("image/") || extension in IMAGE_EXTENSIONS),
         )
     }
     return ChildrenPage(items, root.string("@odata.nextLink"), root.string("@odata.deltaLink"))
@@ -81,7 +100,8 @@ fun parseChildren(json: String): ChildrenPage {
 
 private fun com.google.gson.JsonArray?.orEmpty(): List<JsonElement> = this?.toList() ?: emptyList()
 
-fun DriveItem.toTrack(): TrackEntity = TrackEntity(
+/** [coverId] is the OneDrive id of the folder cover image, if there is one. */
+fun DriveItem.toTrack(coverId: String? = null): TrackEntity = TrackEntity(
     sourceType = SourceType.ONEDRIVE,
     sourceId = id,
     title = title ?: name.substringBeforeLast('.'),
@@ -89,4 +109,6 @@ fun DriveItem.toTrack(): TrackEntity = TrackEntity(
     album = album,
     durationMs = durationMs,
     trackNumber = trackNumber,
+    folderId = parentId,
+    artworkSourceId = coverId,
 )

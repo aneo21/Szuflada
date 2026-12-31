@@ -91,6 +91,34 @@ class GraphClient @Inject constructor(
         return link
     }
 
+    /** A cover image, as a large thumbnail when OneDrive has one, else the original file. */
+    suspend fun coverBytes(imageId: String): ByteArray {
+        val encoded = URLEncoder.encode(imageId, "UTF-8")
+        return try {
+            getBytes("$GRAPH/me/drive/items/$encoded/thumbnails/0/large/content")
+        } catch (e: GraphException) {
+            if (e.status != 404) throw e
+            getBytes("$GRAPH/me/drive/items/$encoded/content")
+        }
+    }
+
+    private suspend fun getBytes(url: String): ByteArray {
+        val token = auth.accessToken()
+        return withContext(Dispatchers.IO) {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                val status = connection.responseCode
+                if (status !in 200..299) throw GraphException(status, "HTTP $status")
+                connection.inputStream.use { it.readBytes() }
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
     /** The `Location` of the redirect Graph answers with for file content, or null. */
     private suspend fun redirectLocation(url: String): String? {
         val token = auth.accessToken()

@@ -58,8 +58,7 @@ fun Player.nowPlayingFlow(): Flow<NowPlayingState> = callbackFlow {
             album = metadata.albumTitle?.toString(),
             artworkUri = metadata.artworkUri?.toString(),
             artworkData = metadata.artworkData,
-            artworkKey = metadata.artworkUri?.toString()
-                ?: metadata.artworkData?.let { "data:${player.currentMediaItem?.mediaId}:${it.size}:${it.contentHashCode()}" },
+            artworkKey = artworkKey(player.currentMediaItem?.mediaId, metadata.artworkUri?.toString(), metadata.artworkData),
             isPlaying = player.isPlaying,
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = if (duration == C.TIME_UNSET) 0 else duration,
@@ -84,4 +83,13 @@ fun Player.nowPlayingFlow(): Flow<NowPlayingState> = callbackFlow {
         ticker.cancel()
         player.removeListener(listener)
     }
+}
+
+/**
+ * A cover inside the file wins over a OneDrive folder image. For local files the uri points to
+ * the system thumbnail, which already prefers the cover inside the file.
+ */
+internal fun artworkKey(mediaId: String?, uri: String?, data: ByteArray?): String? = when {
+    data != null && (uri == null || uri.startsWith("onedrive:")) -> "data:$mediaId:${data.size}:${data.contentHashCode()}"
+    else -> uri
 }

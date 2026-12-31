@@ -79,6 +79,36 @@ interface TrackDao {
     @Upsert
     suspend fun upsert(tracks: List<TrackEntity>)
 
+    @Query("SELECT * FROM tracks WHERE sourceType = :type")
+    suspend fun allOf(type: SourceType): List<TrackEntity>
+
+    /** Stores what the player read from the file. Missing values keep what was known before. */
+    @Query(
+        """
+        UPDATE tracks SET
+            title = COALESCE(:title, title),
+            artist = COALESCE(:artist, artist),
+            album = COALESCE(:album, album),
+            durationMs = CASE WHEN :durationMs > 0 THEN :durationMs ELSE durationMs END,
+            trackNumber = CASE WHEN :trackNumber > 0 THEN :trackNumber ELSE trackNumber END,
+            tagged = 1
+        WHERE id = :id
+        """,
+    )
+    suspend fun saveTags(id: Long, title: String?, artist: String?, album: String?, durationMs: Long, trackNumber: Int)
+
+    @Query(
+        "SELECT artworkSourceId FROM tracks WHERE sourceType = 'ONEDRIVE' AND folderId = :folderId " +
+            "AND artworkSourceId IS NOT NULL LIMIT 1",
+    )
+    suspend fun folderArtwork(folderId: String): String?
+
+    @Query("UPDATE tracks SET artworkSourceId = :imageId WHERE sourceType = 'ONEDRIVE' AND folderId = :folderId")
+    suspend fun setFolderArtwork(folderId: String, imageId: String)
+
+    @Query("UPDATE tracks SET artworkSourceId = NULL WHERE artworkSourceId IN (:imageIds)")
+    suspend fun clearArtwork(imageIds: List<String>)
+
     @Query("SELECT COUNT(*) FROM tracks WHERE sourceType = :type")
     fun observeCount(type: SourceType): Flow<Int>
 

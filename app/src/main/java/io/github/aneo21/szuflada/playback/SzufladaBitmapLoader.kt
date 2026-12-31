@@ -19,6 +19,7 @@ package io.github.aneo21.szuflada.playback
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Size
@@ -28,7 +29,10 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import io.github.aneo21.szuflada.onedrive.GraphClient
+import io.github.aneo21.szuflada.onedrive.ONEDRIVE_SCHEME
 import java.util.concurrent.Executors
+import kotlinx.coroutines.runBlocking
 
 private const val NOTIFICATION_ART_SIZE = 512
 
@@ -37,7 +41,10 @@ private const val NOTIFICATION_ART_SIZE = 512
  * read through the system thumbnail API. Other uris go to the default loader.
  */
 @OptIn(UnstableApi::class)
-class SzufladaBitmapLoader(private val context: Context) : BitmapLoader {
+class SzufladaBitmapLoader(
+    private val context: Context,
+    private val graph: GraphClient,
+) : BitmapLoader {
 
     private val delegate = DataSourceBitmapLoader.Builder(context).build()
     private val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
@@ -47,7 +54,12 @@ class SzufladaBitmapLoader(private val context: Context) : BitmapLoader {
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = delegate.decodeBitmap(data)
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
-        if (uri.authority == MediaStore.AUTHORITY) {
+        if (uri.scheme == ONEDRIVE_SCHEME) {
+            executor.submit<Bitmap> {
+                val bytes = runBlocking { graph.coverBytes(checkNotNull(uri.lastPathSegment)) }
+                checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Not an image" }
+            }
+        } else if (uri.authority == MediaStore.AUTHORITY) {
             executor.submit<Bitmap> {
                 context.contentResolver.loadThumbnail(uri, Size(NOTIFICATION_ART_SIZE, NOTIFICATION_ART_SIZE), null)
             }

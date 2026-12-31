@@ -70,10 +70,11 @@ class NowPlayingViewModel @Inject constructor(
         .mapLatest { current ->
             val uri = current?.artworkUri
             val data = current?.artworkData
+            val key = current?.artworkKey
             when {
-                current == null -> null
+                key == null -> null
+                key.startsWith("data:") && data != null -> artworkRepository.decode(key, data)
                 uri != null -> artworkRepository.load(uri)
-                data != null -> artworkRepository.decode(checkNotNull(current.artworkKey), data)
                 else -> null
             }
         }

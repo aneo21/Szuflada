@@ -29,6 +29,7 @@ import io.github.aneo21.szuflada.offline.FolderOffline
 import io.github.aneo21.szuflada.offline.OfflineRepository
 import io.github.aneo21.szuflada.offline.OfflineState
 import io.github.aneo21.szuflada.offline.aggregateOffline
+import io.github.aneo21.szuflada.onedrive.pickCover
 import io.github.aneo21.szuflada.onedrive.toTrack
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.playback.toMediaItem
@@ -58,6 +59,8 @@ data class BrowserState(
     val items: List<DriveItem> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
+    /** Image in the open folder used as the cover of its tracks. */
+    val coverId: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -134,7 +137,7 @@ class OneDriveBrowserViewModel @Inject constructor(
     fun play(item: DriveItem) {
         val audio = _state.value.items.filter { it.isAudio }
         viewModelScope.launch {
-            val tracks = repository.saveTracks(audio.map { it.toTrack() })
+            val tracks = repository.saveTracks(audio.map { it.toTrack(_state.value.coverId) })
             val index = tracks.indexOfFirst { it.sourceId == item.id }
             val controller = playbackConnection.controller.value
             if (index < 0 || controller == null) return@launch
@@ -146,7 +149,7 @@ class OneDriveBrowserViewModel @Inject constructor(
 
     fun download(item: DriveItem) {
         viewModelScope.launch {
-            offlineRepository.download(repository.saveTracks(listOf(item.toTrack())))
+            offlineRepository.download(repository.saveTracks(listOf(item.toTrack(_state.value.coverId))))
         }
     }
 
@@ -154,7 +157,7 @@ class OneDriveBrowserViewModel @Inject constructor(
     fun downloadHere() {
         val audio = _state.value.items.filter { it.isAudio }
         viewModelScope.launch {
-            offlineRepository.download(repository.saveTracks(audio.map { it.toTrack() }))
+            offlineRepository.download(repository.saveTracks(audio.map { it.toTrack(_state.value.coverId) }))
         }
     }
 
@@ -165,9 +168,11 @@ class OneDriveBrowserViewModel @Inject constructor(
         preparing.update { it + folder.id }
         viewModelScope.launch {
             try {
-                val audio = graph.listChildren(folder.id).filter { it.isAudio }
+                val children = graph.listChildren(folder.id)
+                val cover = pickCover(children)?.id
+                val audio = children.filter { it.isAudio }
                 repository.saveFolderMembers(folder.id, audio.map { item -> item.id })
-                offlineRepository.download(repository.saveTracks(audio.map { it.toTrack() }))
+                offlineRepository.download(repository.saveTracks(audio.map { it.toTrack(_state.value.coverId) }))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -185,10 +190,12 @@ class OneDriveBrowserViewModel @Inject constructor(
         _state.update { it.copy(loading = true, error = null) }
         loadJob = viewModelScope.launch {
             try {
-                val items = graph.listChildren(folderId)
+                val all = graph.listChildren(folderId)
+                val coverId = pickCover(all)?.id
+                val items = all
                     .filter { it.isFolder || it.isAudio }
                     .sortedWith(compareByDescending<DriveItem> { it.isFolder }.thenBy { it.name.lowercase() })
-                _state.update { it.copy(items = items, loading = false) }
+                _state.update { it.copy(items = items, loading = false, coverId = coverId) }
                 folderId?.let { repository.saveFolderMembers(it, items.filter { item -> item.isAudio }.map { item -> item.id }) }
             } catch (e: CancellationException) {
                 throw e

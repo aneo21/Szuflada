@@ -1,12 +1,12 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# R8 keep rules for the app. AGP passes every file in src/main/keepRules to R8.
+# See https://d.android.com/r/tools/r8/keep-rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Settings store the chosen OneDrive folders as JSON through Gson, which reads fields by name.
+-keepattributes Signature
+-keep class io.github.aneo21.szuflada.data.OneDriveFolder { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+
+# MSAL uses nimbus-jose-jwt, which can also work with Tink and BouncyCastle. MSAL does not use
+# those parts and the app does not ship the libraries, so R8 must not stop on the missing classes.
+-dontwarn com.google.crypto.tink.**
+-dontwarn org.bouncycastle.**

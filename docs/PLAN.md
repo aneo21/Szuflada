@@ -47,7 +47,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | 5 | Offline z OneDrive i własny tryb samochodowy | Zrobiony: pobieranie offline (pliki i foldery), tryb samochodowy włączany ręcznie z ekranu Odtwarzanie. Automatyczne włączanie po połączeniu z wybranym autem przez Bluetooth (tylko gdy aplikacja jest otwarta) zrobione, do sprawdzenia w aucie |
 | 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Częściowo: okładki, Ustawienia, długie nagrania (pozycja dla każdego pliku, prędkość, skoki 15/30 s, timer uśpienia). Do zrobienia: playlisty, equalizer, ręczne oznaczanie audiobooków |
 | 7 | Android Auto | Do zrobienia |
-| 8 | Publikacja w Google Play | Do zrobienia |
+| 8 | Publikacja w Google Play | W toku: wersja release z R8 przetestowana na telefonie (podpis kluczem debug, `-PreleaseWithDebugKey`). Do zrobienia: klucz wydania, `msal_config.json` i skrót podpisu dla wydania (osobny plik w `src/release`), drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji, grafiki sklepu |
 
 ## Co jest zrobione
 

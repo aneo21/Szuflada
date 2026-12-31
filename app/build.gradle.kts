@@ -29,9 +29,16 @@ android {
         release {
             // Fill in with the hash of the release signing key before publishing.
             manifestPlaceholders["msalSignatureHash"] = "RELEASE_SIGNATURE_HASH_NOT_SET"
+            // For local tests of the optimized build only: ./gradlew assembleRelease -PreleaseWithDebugKey
+            // signs it with the debug key, so it installs over the debug app and OneDrive sign-in works.
+            if (providers.gradleProperty("releaseWithDebugKey").isPresent) {
+                signingConfig = signingConfigs.getByName("debug")
+                manifestPlaceholders["msalSignatureHash"] = "/V8xAyZktc/PMiTxHSZTVt4COE4="
+            }
+            // Shrink and optimize the whole app. Limiting it to some packages (packageScope) made R8
+            // rename Kotlin classes that code outside the scope still extends, and the app crashed at start.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

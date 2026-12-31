@@ -73,6 +73,9 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var repository: LibraryRepository
     @Inject lateinit var graph: GraphClient
+    @Inject lateinit var equalizerInfo: EqualizerInfo
+
+    private var equalizerController: EqualizerController? = null
     @Inject @Named(DOWNLOAD_CACHE) lateinit var downloadCache: Cache
     @Inject @Named(UPSTREAM) lateinit var upstream: DataSource.Factory
 
@@ -106,6 +109,7 @@ class PlaybackService : MediaLibraryService() {
             .build()
         LongFormManager(player, scope, resumePositions, settings).start()
         TagLearner(player, scope, repository).start()
+        equalizerController = EqualizerController(player, scope, settings, equalizerInfo).also { it.start() }
         session = MediaLibrarySession.Builder(this, player, SessionCallback())
             .setBitmapLoader(SzufladaBitmapLoader(this, graph))
             .setSessionActivity(openPlayerIntent())
@@ -164,6 +168,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        equalizerController?.release()
+        equalizerController = null
         session?.run {
             saveQueue(player)
             player.release()

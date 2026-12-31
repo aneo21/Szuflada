@@ -123,4 +123,17 @@
     <string name="playlist_saved">Saved as %1$s</string>
     <string name="queue_save_playlist">Save as playlist</string>
     <string name="library_search_in">Search in: %1$s</string>
+    <string name="settings_eq_title">Equalizer</string>
+    <string name="settings_eq_summary">Sound settings for music and, separately, for long recordings.</string>
+    <string name="settings_eq_music">Music</string>
+    <string name="settings_eq_longform">Long recordings</string>
+    <string name="settings_eq_custom_title">Custom setting</string>
+    <string name="settings_eq_band">%1$s: %2$+.1f dB</string>
+    <string name="settings_eq_unknown">The bands appear once something has played.</string>
+    <string name="settings_eq_unsupported">This phone does not offer an equalizer to apps.</string>
+    <string name="eq_normal">Normal</string>
+    <string name="eq_speech">Speech</string>
+    <string name="eq_bass">More bass</string>
+    <string name="eq_treble">More treble</string>
+    <string name="eq_custom">Custom</string>
 </resources>

@@ -125,4 +125,17 @@
     <string name="playlist_saved">Zapisano jako: %1$s</string>
     <string name="queue_save_playlist">Zapisz jako playlistę</string>
     <string name="library_search_in">Szukaj w: %1$s</string>
+    <string name="settings_eq_title">Korektor dźwięku</string>
+    <string name="settings_eq_summary">Barwa dźwięku osobno dla muzyki i dla długich nagrań.</string>
+    <string name="settings_eq_music">Muzyka</string>
+    <string name="settings_eq_longform">Długie nagrania</string>
+    <string name="settings_eq_custom_title">Własne ustawienie</string>
+    <string name="settings_eq_band">%1$s: %2$+.1f dB</string>
+    <string name="settings_eq_unknown">Pasma pojawią się po rozpoczęciu odtwarzania.</string>
+    <string name="settings_eq_unsupported">Ten telefon nie udostępnia korektora aplikacjom.</string>
+    <string name="eq_normal">Normalny</string>
+    <string name="eq_speech">Mowa</string>
+    <string name="eq_bass">Więcej basu</string>
+    <string name="eq_treble">Więcej sopranów</string>
+    <string name="eq_custom">Własny</string>
 </resources>

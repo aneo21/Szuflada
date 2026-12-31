@@ -25,6 +25,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.google.gson.Gson
+import io.github.aneo21.szuflada.playback.EqPreset
 import com.google.gson.reflect.TypeToken
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -76,6 +77,26 @@ class SettingsRepository @Inject constructor(
         context.settingsDataStore.edit { it[if (longForm) SPEED_LONG else SPEED_SHORT] = speed }
     }
 
+    val eqMusic: Flow<EqPreset> = context.settingsDataStore.data.map { preset(it[EQ_MUSIC]) }
+
+    val eqLongForm: Flow<EqPreset> = context.settingsDataStore.data.map { preset(it[EQ_LONG_FORM]) }
+
+    /** The user's own band levels in millibels, one per device band. */
+    val eqCustom: Flow<List<Int>> = context.settingsDataStore.data.map { prefs ->
+        prefs[EQ_CUSTOM].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
+    }
+
+    suspend fun setEqPreset(longForm: Boolean, preset: EqPreset) {
+        context.settingsDataStore.edit { it[if (longForm) EQ_LONG_FORM else EQ_MUSIC] = preset.name }
+    }
+
+    suspend fun setEqCustom(levels: List<Int>) {
+        context.settingsDataStore.edit { it[EQ_CUSTOM] = levels.joinToString(",") }
+    }
+
+    private fun preset(name: String?): EqPreset =
+        EqPreset.entries.firstOrNull { it.name == name } ?: EqPreset.NORMAL
+
     /** Top-level folders on the phone (like "Music/") whose audio goes into the library. */
     val localFolders: Flow<Set<String>> = context.settingsDataStore.data.map { it[LOCAL_FOLDERS] ?: DEFAULT_LOCAL_FOLDERS }
 
@@ -118,6 +139,9 @@ class SettingsRepository @Inject constructor(
         val CAR_ADDRESS = stringPreferencesKey("car_bt_address")
         val CAR_NAME = stringPreferencesKey("car_bt_name")
         val LOCAL_FOLDERS = stringSetPreferencesKey("local_folders")
+        val EQ_MUSIC = stringPreferencesKey("eq_music")
+        val EQ_LONG_FORM = stringPreferencesKey("eq_long_form")
+        val EQ_CUSTOM = stringPreferencesKey("eq_custom")
         val ONEDRIVE_FOLDERS = stringPreferencesKey("onedrive_folders")
     }
 }

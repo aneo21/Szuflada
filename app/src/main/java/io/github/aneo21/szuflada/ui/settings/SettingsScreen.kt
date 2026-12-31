@@ -48,6 +48,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -55,6 +56,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +74,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aneo21.szuflada.R
 import io.github.aneo21.szuflada.onedrive.OneDriveAccount
+import io.github.aneo21.szuflada.playback.EqAvailability
+import io.github.aneo21.szuflada.playback.EqPreset
+import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class SettingsTab(val label: Int) {
     GENERAL(R.string.settings_tab_general),
@@ -118,7 +124,88 @@ private fun GeneralTab(viewModel: SettingsViewModel) {
     )
     LongFormSetting(minutes = longFormMinutes, onChange = viewModel::setLongFormMinutes)
     CarSetting(viewModel)
+    HorizontalDivider()
+    EqualizerSection(viewModel)
 }
+
+private val EQ_LABELS = mapOf(
+    EqPreset.NORMAL to R.string.eq_normal,
+    EqPreset.SPEECH to R.string.eq_speech,
+    EqPreset.BASS to R.string.eq_bass,
+    EqPreset.TREBLE to R.string.eq_treble,
+    EqPreset.CUSTOM to R.string.eq_custom,
+)
+
+@Composable
+private fun EqualizerSection(viewModel: SettingsViewModel) {
+    val availability by viewModel.eqAvailability.collectAsStateWithLifecycle()
+    val music by viewModel.eqMusic.collectAsStateWithLifecycle()
+    val longForm by viewModel.eqLongForm.collectAsStateWithLifecycle()
+    val custom by viewModel.eqCustom.collectAsStateWithLifecycle()
+
+    SectionHeader(R.string.settings_eq_title, R.string.settings_eq_summary)
+    if (availability is EqAvailability.Unsupported) {
+        Text(stringResource(R.string.settings_eq_unsupported), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        return
+    }
+    EqPresetRow(R.string.settings_eq_music, music) { viewModel.setEqPreset(false, it) }
+    EqPresetRow(R.string.settings_eq_longform, longForm) { viewModel.setEqPreset(true, it) }
+
+    if (music != EqPreset.CUSTOM && longForm != EqPreset.CUSTOM) return
+    Text(
+        stringResource(R.string.settings_eq_custom_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    )
+    when (val state = availability) {
+        is EqAvailability.Ready -> {
+            val bands = state.bands
+            bands.centerHz.forEachIndexed { band, hz ->
+                var level by remember(band, custom) { mutableFloatStateOf(custom.getOrElse(band) { 0 }.toFloat()) }
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        stringResource(R.string.settings_eq_band, frequencyLabel(hz), level / 100f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Slider(
+                        value = level,
+                        onValueChange = { level = it },
+                        onValueChangeFinished = { viewModel.setEqBand(band, level.roundToInt(), bands.centerHz.size) },
+                        valueRange = bands.minMb.toFloat()..bands.maxMb.toFloat(),
+                    )
+                }
+            }
+        }
+        else -> Text(stringResource(R.string.settings_eq_unknown), modifier = Modifier.padding(16.dp))
+    }
+}
+
+@Composable
+private fun EqPresetRow(label: Int, value: EqPreset, onChange: (EqPreset) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(label)) },
+        trailingContent = {
+            Box {
+                OutlinedButton(onClick = { menu = true }) { Text(stringResource(EQ_LABELS.getValue(value))) }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    EqPreset.entries.forEach { preset ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(EQ_LABELS.getValue(preset))) },
+                            onClick = {
+                                menu = false
+                                onChange(preset)
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+private fun frequencyLabel(hz: Int): String =
+    if (hz < 1000) "$hz Hz" else String.format(Locale.getDefault(), "%.1f kHz", hz / 1000f)
 
 private val LONG_FORM_OPTIONS = listOf(5, 10, 20, 30, 0)
 

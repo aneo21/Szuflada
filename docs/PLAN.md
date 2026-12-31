@@ -45,7 +45,7 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 | – | Kolejka: podgląd, przeskok, usuwanie, przeciąganie, "jako następny", losowo, powtarzanie, miniodtwarzacz | Zrobione |
 | 4 | OneDrive: logowanie, przeglądanie folderów, strumieniowanie, odświeżanie linków | Zrobiony: logowanie, przeglądarka folderów, strumieniowanie, indeks całego dysku (Graph delta, co 6 h i ręcznie), okładki osadzone w pliku i grafiki z folderu (cover, folder, front, album, a w razie braku pierwsza grafika). Graph nie zwraca tagów dla plików na tym koncie, więc tagi są zapisywane przy pierwszym odtworzeniu pliku. Do zrobienia: komunikaty o wygasłym logowaniu, okładki folderów offline |
 | 5 | Offline z OneDrive i własny tryb samochodowy | Zrobiony: pobieranie offline (pliki i foldery), tryb samochodowy włączany ręcznie z ekranu Odtwarzanie. Automatyczne włączanie po połączeniu z wybranym autem przez Bluetooth (tylko gdy aplikacja jest otwarta) zrobione, do sprawdzenia w aucie |
-| 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Częściowo: okładki, Ustawienia, długie nagrania (pozycja dla każdego pliku, prędkość, skoki 15/30 s, timer uśpienia). Playlisty zrobione (zakładka, dodawanie z menu, zapis kolejki, usuwanie, zmiana nazwy). Zmiana kolejności w playliście przeciąganiem zrobiona. Do zrobienia: equalizer, ręczne oznaczanie audiobooków |
+| 6 | Playlisty, timer uśpienia, equalizer, audiobooki, okładki i ekran Ustawienia | Częściowo: okładki, Ustawienia, długie nagrania (pozycja dla każdego pliku, prędkość, skoki 15/30 s, timer uśpienia). Playlisty zrobione (zakładka, dodawanie z menu, zapis kolejki, usuwanie, zmiana nazwy). Zmiana kolejności w playliście przeciąganiem zrobiona. Korektor dźwięku zrobiony (Normalny, Mowa, Więcej basu, Więcej sopranów, Własny z suwakami; osobno dla muzyki i długich nagrań). Do zrobienia: ręczne oznaczanie audiobooków |
 | 7 | Android Auto | Do zrobienia |
 | 8 | Publikacja w Google Play | W toku: wersja release z R8 przetestowana na telefonie (podpis kluczem debug, `-PreleaseWithDebugKey`). Do zrobienia: klucz wydania, `msal_config.json` i skrót podpisu dla wydania (osobny plik w `src/release`), drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji, grafiki sklepu |
 
@@ -157,12 +157,11 @@ Buy Me a Coffee:
 
 Stan na koniec sesji 31.12.2026: wszystko wypchnięte na GitHub (`main`), na telefonie zainstalowana wersja debug.
 
-**Zrobione w tej sesji:** zakładki Biblioteki jako ikony (wszystkie mieszczą się na ekranie, nazwa zakładki w polu wyszukiwania), przeciąganie utworów w playliście.
+**Zrobione w tej sesji:** zakładki Biblioteki jako ikony (wszystkie mieszczą się na ekranie, nazwa zakładki w polu wyszukiwania), przeciąganie utworów w playliście, ikony play i "dodaj do kolejki" w widokach albumu, wykonawcy i playlisty, korektor dźwięku.
 
 **Następne zadania (proponowana kolejność)**
-1. Equalizer (gotowe ustawienia, np. "Mowa" dla audiobooków).
-2. Android Auto.
-3. Przygotowanie do Google Play: klucz wydania poza repozytorium, `msal_config.json` i skrót podpisu dla wydania w `src/release`, drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji open source, zrzuty ekranu i baner 1024 x 500, sprawdzenie nazwy w EUIPO i Google Play, licencja `display-mask`.
+1. Android Auto.
+2. Przygotowanie do Google Play: klucz wydania poza repozytorium, `msal_config.json` i skrót podpisu dla wydania w `src/release`, drugi adres przekierowania w Azure, polityka prywatności, Data Safety, ekran licencji open source, zrzuty ekranu i baner 1024 x 500, sprawdzenie nazwy w EUIPO i Google Play, licencja `display-mask`.
 
 **Drobiazgi**
 - Wstecz w zakładkach Albumy, Wykonawcy, Playlisty i OneDrive mógłby najpierw wracać do Utworów.

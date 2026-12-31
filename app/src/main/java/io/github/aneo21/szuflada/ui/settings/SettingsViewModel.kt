@@ -31,6 +31,9 @@ import io.github.aneo21.szuflada.data.LocalFolder
 import io.github.aneo21.szuflada.data.LocalSource
 import io.github.aneo21.szuflada.data.OneDriveFolder
 import io.github.aneo21.szuflada.onedrive.DriveItem
+import io.github.aneo21.szuflada.playback.EqAvailability
+import io.github.aneo21.szuflada.playback.EqPreset
+import io.github.aneo21.szuflada.playback.EqualizerInfo
 import io.github.aneo21.szuflada.onedrive.GraphClient
 import io.github.aneo21.szuflada.ui.onedrive.Folder
 import io.github.aneo21.szuflada.data.SourceType
@@ -60,7 +63,35 @@ class SettingsViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val localSource: LocalSource,
     private val graph: GraphClient,
+    equalizerInfo: EqualizerInfo,
 ) : ViewModel() {
+
+    // --- Equalizer ---
+
+    val eqAvailability: StateFlow<EqAvailability> = equalizerInfo.state
+
+    val eqMusic: StateFlow<EqPreset> = settings.eqMusic
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EqPreset.NORMAL)
+
+    val eqLongForm: StateFlow<EqPreset> = settings.eqLongForm
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EqPreset.NORMAL)
+
+    val eqCustom: StateFlow<List<Int>> = settings.eqCustom
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setEqPreset(longForm: Boolean, preset: EqPreset) {
+        viewModelScope.launch { settings.setEqPreset(longForm, preset) }
+    }
+
+    /** Stores one band of the user's own setting; the other bands keep their levels. */
+    fun setEqBand(band: Int, levelMb: Int, bandCount: Int) {
+        viewModelScope.launch {
+            val levels = settings.eqCustom.first().toMutableList()
+            while (levels.size < bandCount) levels += 0
+            levels[band] = levelMb
+            settings.setEqCustom(levels)
+        }
+    }
 
     // --- Folders on the phone ---
 

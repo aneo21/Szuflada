@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.aneo21.szuflada.data.PlaylistRepository
 import io.github.aneo21.szuflada.data.SettingsRepository
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.playback.SleepTimer
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -45,6 +47,7 @@ class NowPlayingViewModel @Inject constructor(
     private val playbackConnection: PlaybackConnection,
     private val artworkRepository: ArtworkRepository,
     private val sleepTimer: SleepTimer,
+    private val playlistRepository: PlaylistRepository,
     settings: SettingsRepository,
 ) : ViewModel() {
 
@@ -137,6 +140,14 @@ class NowPlayingViewModel @Inject constructor(
 
     fun move(from: Int, to: Int) {
         controller?.moveMediaItem(from, to)
+    }
+
+    /** Saves the queue, in its current order, as a new playlist. */
+    fun saveQueueAsPlaylist(name: String) {
+        val controller = controller ?: return
+        val ids = (0 until controller.mediaItemCount).mapNotNull { controller.getMediaItemAt(it).mediaId.toLongOrNull() }
+        if (ids.isEmpty()) return
+        viewModelScope.launch { playlistRepository.create(name, ids) }
     }
 
     fun clearQueue() {

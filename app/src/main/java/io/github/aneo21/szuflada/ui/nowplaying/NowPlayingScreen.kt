@@ -80,7 +80,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.ui.common.NameDialog
 import io.github.aneo21.szuflada.playback.SleepTimerState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -94,6 +98,21 @@ fun NowPlayingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     var queueExpanded by rememberSaveable { mutableStateOf(false) }
+    var savingQueue by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    if (savingQueue) {
+        NameDialog(
+            title = stringResource(R.string.queue_save_playlist),
+            confirmLabel = stringResource(R.string.playlist_save),
+            onConfirm = { name ->
+                savingQueue = false
+                viewModel.saveQueueAsPlaylist(name)
+                Toast.makeText(context, resources.getString(R.string.playlist_saved, name), Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { savingQueue = false },
+        )
+    }
     val showCovers by viewModel.showCovers.collectAsStateWithLifecycle()
     val artwork by viewModel.artwork.collectAsStateWithLifecycle()
     val longForm by viewModel.longForm.collectAsStateWithLifecycle()
@@ -183,6 +202,9 @@ fun NowPlayingScreen(
                         modifier = Modifier.weight(1f),
                     )
                     if (queueExpanded) {
+                        TextButton(onClick = { savingQueue = true }, enabled = queue.items.isNotEmpty()) {
+                            Text(stringResource(R.string.queue_save_playlist))
+                        }
                         TextButton(onClick = viewModel::clearQueue) {
                             Text(stringResource(R.string.queue_clear))
                         }

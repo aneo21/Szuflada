@@ -1,0 +1,268 @@
+/*
+ * Szuflada - an MP3 player for local files and OneDrive.
+ * Copyright (C) 2026 aneo21
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package io.github.aneo21.szuflada.ui.library
+
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.aneo21.szuflada.R
+import io.github.aneo21.szuflada.ui.common.NameDialog
+
+@Composable
+internal fun PlaylistsTab(viewModel: LibraryViewModel) {
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    var creating by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            OutlinedButton(onClick = { creating = true }) { Text(stringResource(R.string.playlist_new)) }
+        }
+        if (playlists.isEmpty()) {
+            Text(stringResource(R.string.playlist_none), modifier = Modifier.padding(16.dp))
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            items(playlists, key = { it.id }) { playlist ->
+                ListItem(
+                    headlineContent = { Text(playlist.name) },
+                    supportingContent = {
+                        Text(pluralStringResource(R.plurals.track_count, playlist.trackCount, playlist.trackCount))
+                    },
+                    trailingContent = {
+                        RowMenu(onEnqueue = { next -> viewModel.enqueuePlaylist(playlist.id, next) })
+                    },
+                    modifier = Modifier.clickable { viewModel.open(LibrarySelection.Playlist(playlist.id, playlist.name)) },
+                )
+            }
+        }
+    }
+
+    if (creating) {
+        NameDialog(
+            title = stringResource(R.string.playlist_new),
+            confirmLabel = stringResource(R.string.playlist_create),
+            onConfirm = {
+                creating = false
+                viewModel.createPlaylist(it)
+            },
+            onDismiss = { creating = false },
+        )
+    }
+}
+
+@Composable
+internal fun PlaylistDetail(selection: LibrarySelection.Playlist, viewModel: LibraryViewModel, modifier: Modifier) {
+    val entries by viewModel.playlistEntries.collectAsStateWithLifecycle()
+    val tracks = entries.map { it.track }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = viewModel::closeSelection) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.library_back))
+            }
+            Text(
+                selection.title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.menu_more))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.playlist_rename)) },
+                        onClick = {
+                            menu = false
+                            renaming = true
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.playlist_delete)) },
+                        onClick = {
+                            menu = false
+                            deleting = true
+                        },
+                    )
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Button(onClick = { viewModel.play(tracks, 0) }, enabled = tracks.isNotEmpty()) {
+                Text(stringResource(R.string.library_play_all))
+            }
+            OutlinedButton(
+                onClick = {
+                    viewModel.enqueue(tracks, false)
+                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
+                },
+                enabled = tracks.isNotEmpty(),
+            ) {
+                Text(stringResource(R.string.menu_add_to_queue))
+            }
+        }
+        if (entries.isEmpty()) {
+            Text(stringResource(R.string.playlist_empty), modifier = Modifier.padding(16.dp))
+        }
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            itemsIndexed(entries, key = { _, entry -> entry.itemId }) { index, entry ->
+                ListItem(
+                    headlineContent = { Text(entry.track.title) },
+                    supportingContent = entry.track.artist?.let { artist -> { Text(artist) } },
+                    trailingContent = {
+                        RowMenu(
+                            onEnqueue = { next -> viewModel.enqueue(listOf(entry.track), next) },
+                            onRemove = { viewModel.removeFromPlaylist(entry) },
+                        )
+                    },
+                    modifier = Modifier.clickable { viewModel.play(tracks, index) },
+                )
+            }
+        }
+    }
+
+    if (renaming) {
+        NameDialog(
+            title = stringResource(R.string.playlist_rename),
+            confirmLabel = stringResource(R.string.playlist_save),
+            initial = selection.title,
+            onConfirm = {
+                renaming = false
+                viewModel.renamePlaylist(selection.id, it)
+            },
+            onDismiss = { renaming = false },
+        )
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.playlist_delete)) },
+            text = { Text(stringResource(R.string.playlist_delete_text, selection.title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleting = false
+                        viewModel.deletePlaylist(selection.id)
+                    },
+                ) { Text(stringResource(R.string.playlist_delete_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+/** The "Add to playlist" choice: an existing playlist or a new one. */
+@Composable
+internal fun AddToPlaylistHost(viewModel: LibraryViewModel) {
+    val target by viewModel.addTarget.collectAsStateWithLifecycle()
+    if (target == null) return
+    val playlists by viewModel.allPlaylists.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var naming by remember { mutableStateOf(false) }
+
+    if (naming) {
+        NameDialog(
+            title = stringResource(R.string.playlist_new),
+            confirmLabel = stringResource(R.string.playlist_create),
+            onConfirm = { name ->
+                naming = false
+                viewModel.addToPlaylist(null, name)
+                Toast.makeText(context, resources.getString(R.string.playlist_added, name), Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = {
+                naming = false
+                viewModel.cancelAddToPlaylist()
+            },
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = viewModel::cancelAddToPlaylist,
+        title = { Text(stringResource(R.string.playlist_add_title)) },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                item {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.playlist_new)) },
+                        modifier = Modifier.clickable { naming = true },
+                    )
+                }
+                items(playlists, key = { it.id }) { playlist ->
+                    ListItem(
+                        headlineContent = { Text(playlist.name) },
+                        modifier = Modifier.clickable {
+                            viewModel.addToPlaylist(playlist.id)
+                            Toast.makeText(
+                                context,
+                                resources.getString(R.string.playlist_added, playlist.name),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::cancelAddToPlaylist) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}

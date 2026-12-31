@@ -23,6 +23,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.aneo21.szuflada.data.AlbumSummary
 import io.github.aneo21.szuflada.data.ArtistSummary
 import io.github.aneo21.szuflada.data.LibraryRepository
+import io.github.aneo21.szuflada.data.PlaylistEntity
+import io.github.aneo21.szuflada.data.PlaylistEntry
+import io.github.aneo21.szuflada.data.PlaylistRepository
+import io.github.aneo21.szuflada.data.PlaylistSummary
 import io.github.aneo21.szuflada.data.TrackEntity
 import io.github.aneo21.szuflada.playback.PlaybackConnection
 import io.github.aneo21.szuflada.playback.toMediaItem
@@ -35,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,6 +50,17 @@ sealed interface LibrarySelection {
     data class Album(override val title: String) : LibrarySelection
 
     data class Artist(override val title: String) : LibrarySelection
+
+    data class Playlist(val id: Long, override val title: String) : LibrarySelection
+}
+
+/** What "Add to playlist" was chosen for. */
+sealed interface AddTarget {
+    data class Tracks(val tracks: List<TrackEntity>) : AddTarget
+
+    data class Album(val name: String) : AddTarget
+
+    data class Artist(val name: String) : AddTarget
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +68,7 @@ sealed interface LibrarySelection {
 class LibraryViewModel @Inject constructor(
     private val repository: LibraryRepository,
     private val playbackConnection: PlaybackConnection,
+    private val playlistRepository: PlaylistRepository,
 ) : ViewModel() {
 
     val query = MutableStateFlow("")
@@ -72,15 +89,81 @@ class LibraryViewModel @Inject constructor(
         .flatMapLatest { repository.searchArtists(it) }
         .asState(emptyList())
 
+    val playlists: StateFlow<List<PlaylistSummary>> = query
+        .flatMapLatest { playlistRepository.search(it) }
+        .asState(emptyList())
+
+    /** All playlists, for the "Add to playlist" choice. */
+    val allPlaylists: StateFlow<List<PlaylistEntity>> = playlistRepository.all().asState(emptyList())
+
+    /** Tracks of the open playlist with their place ids, so one copy of a repeated track can be removed. */
+    val playlistEntries: StateFlow<List<PlaylistEntry>> = selection
+        .flatMapLatest { if (it is LibrarySelection.Playlist) playlistRepository.entries(it.id) else flowOf(emptyList()) }
+        .asState(emptyList())
+
     val selectionTracks: StateFlow<List<TrackEntity>> = selection
         .flatMapLatest {
             when (it) {
                 is LibrarySelection.Album -> repository.tracksOfAlbum(it.title)
                 is LibrarySelection.Artist -> repository.tracksOfArtist(it.title)
+                is LibrarySelection.Playlist -> playlistRepository.entries(it.id).map { entries -> entries.map { e -> e.track } }
                 null -> flowOf(emptyList())
             }
         }
         .asState(emptyList())
+
+    /** Set while the "Add to playlist" choice is shown. */
+    val addTarget = MutableStateFlow<AddTarget?>(null)
+
+    fun requestAddToPlaylist(target: AddTarget) {
+        addTarget.value = target
+    }
+
+    fun cancelAddToPlaylist() {
+        addTarget.value = null
+    }
+
+    /** Adds what was chosen to [playlistId], or to a new playlist named [newName]. */
+    fun addToPlaylist(playlistId: Long?, newName: String? = null) {
+        val target = addTarget.value ?: return
+        addTarget.value = null
+        viewModelScope.launch {
+            val ids = tracksOf(target).map { it.id }
+            when {
+                playlistId != null -> playlistRepository.add(playlistId, ids)
+                !newName.isNullOrBlank() -> playlistRepository.create(newName, ids)
+            }
+        }
+    }
+
+    fun createPlaylist(name: String) {
+        viewModelScope.launch { playlistRepository.create(name) }
+    }
+
+    fun renamePlaylist(id: Long, name: String) {
+        viewModelScope.launch { playlistRepository.rename(id, name) }
+        val current = selection.value
+        if (current is LibrarySelection.Playlist && current.id == id) selection.value = current.copy(title = name)
+    }
+
+    fun deletePlaylist(id: Long) {
+        viewModelScope.launch { playlistRepository.delete(id) }
+        if ((selection.value as? LibrarySelection.Playlist)?.id == id) closeSelection()
+    }
+
+    fun removeFromPlaylist(entry: PlaylistEntry) {
+        viewModelScope.launch { playlistRepository.removeEntry(entry.itemId) }
+    }
+
+    fun enqueuePlaylist(id: Long, playNext: Boolean) {
+        viewModelScope.launch { enqueue(playlistRepository.tracksOf(id), playNext) }
+    }
+
+    private suspend fun tracksOf(target: AddTarget): List<TrackEntity> = when (target) {
+        is AddTarget.Tracks -> target.tracks
+        is AddTarget.Album -> repository.tracksOfAlbum(target.name).first()
+        is AddTarget.Artist -> repository.tracksOfArtist(target.name).first()
+    }
 
     fun onQueryChange(value: String) {
         query.value = value

@@ -22,13 +22,24 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [TrackEntity::class, FolderMemberEntity::class, ResumePosition::class], version = 5)
+@Database(
+    entities = [
+        TrackEntity::class,
+        FolderMemberEntity::class,
+        ResumePosition::class,
+        PlaylistEntity::class,
+        PlaylistItemEntity::class,
+    ],
+    version = 6,
+)
 abstract class SzufladaDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
 
     abstract fun folderMemberDao(): FolderMemberDao
 
     abstract fun resumePositionDao(): ResumePositionDao
+
+    abstract fun playlistDao(): PlaylistDao
 }
 
 /** Adds the track number used to order albums. Rescanning fills real values. */
@@ -64,5 +75,23 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         db.execSQL("ALTER TABLE tracks ADD COLUMN folderId TEXT")
         db.execSQL("ALTER TABLE tracks ADD COLUMN artworkSourceId TEXT")
         db.execSQL("ALTER TABLE tracks ADD COLUMN tagged INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** Adds playlists. The SQL is the one Room generated for the entities (schema 6). */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `playlist_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`playlistId` INTEGER NOT NULL, `trackId` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`trackId`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_items_playlistId` ON `playlist_items` (`playlistId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_items_trackId` ON `playlist_items` (`trackId`)")
     }
 }

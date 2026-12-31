@@ -43,7 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +70,7 @@ private enum class LibraryTab(val label: Int) {
     TRACKS(R.string.library_tab_tracks),
     ALBUMS(R.string.library_tab_albums),
     ARTISTS(R.string.library_tab_artists),
+    PLAYLISTS(R.string.library_tab_playlists),
     ONEDRIVE(R.string.library_tab_onedrive),
 }
 
@@ -112,11 +113,12 @@ fun LibraryScreen(
     BackHandler(enabled = selection != null) { viewModel.closeSelection() }
 
     val current = selection
-    if (current != null) {
-        SelectionDetail(current, viewModel, modifier)
-    } else {
-        LibraryHome(viewModel, modifier)
+    when (current) {
+        is LibrarySelection.Playlist -> PlaylistDetail(current, viewModel, modifier)
+        null -> LibraryHome(viewModel, modifier)
+        else -> SelectionDetail(current, viewModel, modifier)
     }
+    AddToPlaylistHost(viewModel)
 }
 
 @Composable
@@ -134,7 +136,7 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        PrimaryTabRow(selectedTabIndex = tab) {
+        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
             LibraryTab.entries.forEach { entry ->
                 Tab(
                     selected = tab == entry.ordinal,
@@ -149,8 +151,10 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                 TrackList(
                     tracks,
                     onEnqueue = { track, next -> viewModel.enqueue(listOf(track), next) },
+                    onAddToPlaylist = { track -> viewModel.requestAddToPlaylist(AddTarget.Tracks(listOf(track))) },
                 ) { index -> viewModel.play(tracks, index) }
             }
+            LibraryTab.PLAYLISTS -> PlaylistsTab(viewModel)
             LibraryTab.ALBUMS -> {
                 val albums by viewModel.albums.collectAsStateWithLifecycle()
                 EmptyHint(albums.isEmpty())
@@ -163,7 +167,10 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                                 Text(listOfNotNull(album.artist, count).joinToString(" · "))
                             },
                             trailingContent = {
-                                RowMenu { next -> viewModel.enqueueAlbum(album.name, next) }
+                                RowMenu(
+                                    onEnqueue = { next -> viewModel.enqueueAlbum(album.name, next) },
+                                    onAddToPlaylist = { viewModel.requestAddToPlaylist(AddTarget.Album(album.name)) },
+                                )
                             },
                             modifier = Modifier.clickable { viewModel.open(LibrarySelection.Album(album.name)) },
                         )
@@ -182,7 +189,10 @@ private fun LibraryHome(viewModel: LibraryViewModel, modifier: Modifier) {
                                 Text(pluralStringResource(R.plurals.track_count, artist.trackCount, artist.trackCount))
                             },
                             trailingContent = {
-                                RowMenu { next -> viewModel.enqueueArtist(artist.name, next) }
+                                RowMenu(
+                                    onEnqueue = { next -> viewModel.enqueueArtist(artist.name, next) },
+                                    onAddToPlaylist = { viewModel.requestAddToPlaylist(AddTarget.Artist(artist.name)) },
+                                )
                             },
                             modifier = Modifier.clickable { viewModel.open(LibrarySelection.Artist(artist.name)) },
                         )
@@ -237,6 +247,7 @@ private fun SelectionDetail(
             tracks,
             showAlbum = selection is LibrarySelection.Artist,
             onEnqueue = { track, next -> viewModel.enqueue(listOf(track), next) },
+            onAddToPlaylist = { track -> viewModel.requestAddToPlaylist(AddTarget.Tracks(listOf(track))) },
         ) { index -> viewModel.play(tracks, index) }
     }
 }
@@ -246,6 +257,7 @@ private fun TrackList(
     tracks: List<TrackEntity>,
     showAlbum: Boolean = false,
     onEnqueue: (TrackEntity, Boolean) -> Unit,
+    onAddToPlaylist: (TrackEntity) -> Unit,
     onPlay: (Int) -> Unit,
 ) {
     EmptyHint(tracks.isEmpty())
@@ -255,7 +267,9 @@ private fun TrackList(
             ListItem(
                 headlineContent = { Text(track.title) },
                 supportingContent = subtitle?.let { text -> { Text(text) } },
-                trailingContent = { RowMenu { next -> onEnqueue(track, next) } },
+                trailingContent = {
+                    RowMenu(onEnqueue = { next -> onEnqueue(track, next) }, onAddToPlaylist = { onAddToPlaylist(track) })
+                },
                 modifier = Modifier.clickable { onPlay(index) },
             )
         }
@@ -271,7 +285,12 @@ private fun EmptyHint(empty: Boolean) {
 
 /** "More" button with the queue actions. [onEnqueue] receives true for "play next". */
 @Composable
-private fun RowMenu(onEnqueue: (playNext: Boolean) -> Unit) {
+internal fun RowMenu(
+    onEnqueue: (playNext: Boolean) -> Unit,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
+    removeLabel: Int = R.string.playlist_remove_track,
+) {
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -295,6 +314,24 @@ private fun RowMenu(onEnqueue: (playNext: Boolean) -> Unit) {
                     Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
                 },
             )
+            onAddToPlaylist?.let { add ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.playlist_add_to)) },
+                    onClick = {
+                        expanded = false
+                        add()
+                    },
+                )
+            }
+            onRemove?.let { remove ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(removeLabel)) },
+                    onClick = {
+                        expanded = false
+                        remove()
+                    },
+                )
+            }
         }
     }
 }

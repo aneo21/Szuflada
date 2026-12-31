@@ -106,4 +106,22 @@
     <string name="settings_onedrive_folders_remove">Usuń z listy</string>
     <string name="settings_picker_choose">Wybierz ten folder</string>
     <string name="settings_picker_no_subfolders">Brak podfolderów.</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="library_tab_playlists">Playlisty</string>
+    <string name="playlist_new">Nowa playlista</string>
+    <string name="playlist_name">Nazwa</string>
+    <string name="playlist_create">Utwórz</string>
+    <string name="playlist_save">Zapisz</string>
+    <string name="playlist_none">Brak playlist. Utwórz pierwszą albo dodaj utwory przez „Dodaj do playlisty”.</string>
+    <string name="playlist_empty">Ta playlista jest pusta.</string>
+    <string name="playlist_rename">Zmień nazwę</string>
+    <string name="playlist_delete">Usuń playlistę</string>
+    <string name="playlist_delete_text">Usunąć playlistę %1$s? Utwory zostają w bibliotece.</string>
+    <string name="playlist_delete_confirm">Usuń</string>
+    <string name="playlist_remove_track">Usuń z playlisty</string>
+    <string name="playlist_add_to">Dodaj do playlisty…</string>
+    <string name="playlist_add_title">Dodaj do playlisty</string>
+    <string name="playlist_added">Dodano do: %1$s</string>
+    <string name="playlist_saved">Zapisano jako: %1$s</string>
+    <string name="queue_save_playlist">Zapisz jako playlistę</string>
 </resources>

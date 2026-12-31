@@ -29,6 +29,8 @@ import io.github.aneo21.szuflada.data.MIGRATION_1_2
 import io.github.aneo21.szuflada.data.MIGRATION_2_3
 import io.github.aneo21.szuflada.data.MIGRATION_3_4
 import io.github.aneo21.szuflada.data.MIGRATION_4_5
+import io.github.aneo21.szuflada.data.MIGRATION_5_6
+import io.github.aneo21.szuflada.data.PlaylistDao
 import io.github.aneo21.szuflada.data.ResumePositionDao
 import io.github.aneo21.szuflada.data.SzufladaDatabase
 import io.github.aneo21.szuflada.data.TrackDao
@@ -41,11 +43,14 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SzufladaDatabase =
         Room.databaseBuilder(context, SzufladaDatabase::class.java, "szuflada.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
             .build()
 
     @Provides
     fun provideTrackDao(db: SzufladaDatabase): TrackDao = db.trackDao()
+
+    @Provides
+    fun providePlaylistDao(db: SzufladaDatabase): PlaylistDao = db.playlistDao()
 
     @Provides
     fun provideResumePositionDao(db: SzufladaDatabase): ResumePositionDao = db.resumePositionDao()

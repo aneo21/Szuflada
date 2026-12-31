@@ -104,4 +104,22 @@
     <string name="settings_onedrive_folders_remove">Remove from the list</string>
     <string name="settings_picker_choose">Choose this folder</string>
     <string name="settings_picker_no_subfolders">No subfolders.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="library_tab_playlists">Playlists</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_create">Create</string>
+    <string name="playlist_save">Save</string>
+    <string name="playlist_none">No playlists yet. Create one, or add tracks with "Add to playlist".</string>
+    <string name="playlist_empty">This playlist is empty.</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_text">Delete the playlist %1$s? Its tracks stay in the library.</string>
+    <string name="playlist_delete_confirm">Delete</string>
+    <string name="playlist_remove_track">Remove from playlist</string>
+    <string name="playlist_add_to">Add to playlist…</string>
+    <string name="playlist_add_title">Add to playlist</string>
+    <string name="playlist_added">Added to %1$s</string>
+    <string name="playlist_saved">Saved as %1$s</string>
+    <string name="queue_save_playlist">Save as playlist</string>
 </resources>

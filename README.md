@@ -41,6 +41,8 @@ Z wiersza poleceń:
 
 Plik `local.properties` (ścieżka do SDK) jest tworzony przez Android Studio i nie trafia do repozytorium.
 
+Ikony aplikacji powstają z `docs/ikona neon.png` skryptem `tools/make-icons.ps1` (uruchamiany z katalogu głównego repozytorium, `-Preview` pokazuje podgląd). Skrypt zapisuje też ikonę do Google Play w `docs/store/play-icon-512.png`.
+
 ## Technologie
 
 Kotlin, Jetpack Compose (Material 3), Media3 (ExoPlayer i sesja multimedialna), Room, DataStore, Hilt.

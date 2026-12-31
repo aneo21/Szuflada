@@ -61,7 +61,6 @@ Dystrybucja: Google Play. Wsparcie autora: Buy Me a Coffee, link tylko na stroni
 ## Pomysły i drobne zadania
 
 - **Okładki: zrobione dla plików lokalnych.** Okładka z `MediaStore` (miniatura systemowa), kolor dominujący z Palette, przełącznik w Ustawieniach. Okładka trafia też do powiadomienia i ekranu blokady (niezależnie od przełącznika). Do zrobienia: okładki z OneDrive (miniatury Graph), okładka w miniodtwarzaczu, własna ikona zastępcza.
-- Ikona aplikacji (obecnie z szablonu).
 - Ekran Ustawienia (obecnie pusty).
 - Albumy są grupowane tylko po nazwie, więc dwa albumy o tej samej nazwie łączą się w jeden.
 - Z włączonym losowym odtwarzaniem kolejka pokazuje kolejność z listy, nie wylosowaną.

@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -150,6 +151,13 @@ private fun GeneralTab(viewModel: SettingsViewModel) {
         modifier = Modifier.clickable { licenses = true },
     )
     if (licenses) LicensesDialog(onClose = { licenses = false })
+    val uriHandler = LocalUriHandler.current
+    val privacyUrl = stringResource(R.string.settings_privacy_url)
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_privacy_title)) },
+        supportingContent = { Text(privacyUrl) },
+        modifier = Modifier.clickable { uriHandler.openUri(privacyUrl) },
+    )
 }
 
 private val EQ_LABELS = mapOf(

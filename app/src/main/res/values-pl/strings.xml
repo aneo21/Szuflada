@@ -142,6 +142,8 @@
     <string name="eq_bass">Więcej basu</string>
     <string name="eq_treble">Więcej sopranów</string>
     <string name="eq_custom">Własny</string>
+    <string name="settings_privacy_title">Polityka prywatności</string>
+    <string name="settings_privacy_url">https://aneo21.github.io/Szuflada/privacy-policy</string>
     <string name="settings_licenses_title">Licencje open source</string>
     <string name="settings_licenses_summary">Szuflada i biblioteki, z których korzysta</string>
     <string name="settings_licenses_app">Szuflada to wolne oprogramowanie na licencji GNU General Public License v3.0 lub nowszej, z dodatkowym pozwoleniem z sekcji 7 na łączenie z bibliotekami Google Play services i Microsoft Display Mask używanymi przez MSAL. Kod źródłowy: https://github.com/aneo21/Szuflada. Poniższe biblioteki mają własne licencje.</string>

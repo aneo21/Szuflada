@@ -140,6 +140,8 @@
     <string name="eq_bass">More bass</string>
     <string name="eq_treble">More treble</string>
     <string name="eq_custom">Custom</string>
+    <string name="settings_privacy_title">Privacy policy</string>
+    <string name="settings_privacy_url">https://aneo21.github.io/Szuflada/privacy-policy-en</string>
     <string name="settings_licenses_title">Open source licences</string>
     <string name="settings_licenses_summary">Szuflada and the libraries it uses</string>
     <string name="settings_licenses_app">Szuflada is free software under the GNU General Public License v3.0 or later, with an additional permission under section 7 to combine it with the Google Play services and Microsoft Display Mask libraries used by MSAL. Source code: https://github.com/aneo21/Szuflada. The libraries below keep their own licences.</string>

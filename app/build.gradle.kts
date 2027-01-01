@@ -30,7 +30,7 @@ android {
         applicationId = "io.github.aneo21.szuflada"
         minSdk = 34
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -70,6 +70,10 @@ android {
             // rename Kotlin classes that code outside the scope still extends, and the app crashed at start.
             optimization {
                 enable = true
+            }
+            // Symbol tables of the native libraries from dependencies, for Play Console crash reports.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
             }
         }
     }
